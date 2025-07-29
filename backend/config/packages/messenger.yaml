@@ -1,0 +1,31 @@
+framework:
+    messenger:
+        transports:
+             pricer:
+                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%/pricer'
+             prices_channel:
+                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%/prices_channel'
+        routing:
+            'App\Applications\PricerApp\Message\FetchPriceMessage': pricer
+            'App\Applications\PricerApp\Message\PriceUpdateMessage': prices_channel
+
+when@prod:
+    framework:
+        messenger:
+            transports:
+                 pricer:
+                     dsn: 'redis://localhost:6379/pricer'
+                     options:
+                         stream: pricer
+                 prices_channel:
+                     dsn: 'redis://localhost:6379/prices_channel'
+                     options:
+                         stream: prices_channel
+
+# when@test:
+#    framework:
+#        messenger:
+#            transports:
+#                # replace with your transport name here (e.g., my_transport: 'in-memory://')
+#                # For more Messenger testing tools, see https://github.com/zenstruck/messenger-test
+#                async: 'in-memory://'

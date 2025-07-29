@@ -1,0 +1,155 @@
+<div class="declarations-container">
+  <div class="header">
+    <h1>Déclarations Mensuelles BCT</h1>
+    <p class="subtitle">Bureau de Change - Gestion des Déclarations à la Banque Centrale de Tunisie</p>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters-section">
+    <h3>Filtres</h3>
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label for="annee">Année:</label>
+        <select id="annee" [(ngModel)]="selectedAnnee" (change)="onFilterChange()" class="form-control">
+          <option *ngFor="let annee of anneeOptions" [value]="annee">{{annee}}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="statut">Statut:</label>
+        <select id="statut" [(ngModel)]="selectedStatut" (change)="onFilterChange()" class="form-control">
+          <option value="">Tous les statuts</option>
+          <option *ngFor="let statut of statutOptions" [value]="statut.value">{{statut.label}}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages d'état -->
+  <div *ngIf="successMessage" class="alert alert-success">
+    <i class="icon-check"></i>
+    {{successMessage}}
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-error">
+    <i class="icon-warning"></i>
+    {{errorMessage}}
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <h4>Total Déclarations</h4>
+        <p class="stat-value">{{filteredDeclarations.length}}</p>
+      </div>
+      <div class="stat-card">
+        <h4>Déclarations Soumises</h4>
+        <p class="stat-value">{{getDeclarationsByStatut('SOUMISE').length}}</p>
+      </div>
+      <div class="stat-card">
+        <h4>Déclarations Validées</h4>
+        <p class="stat-value">{{getDeclarationsByStatut('VALIDEE').length}}</p>
+      </div>
+      <div class="stat-card">
+        <h4>Année</h4>
+        <p class="stat-value">{{selectedAnnee}}</p>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!-- Tableau des déclarations mensuelles -->
+  <div class="declarations-section">
+    <h3>Liste des Déclarations Mensuelles</h3>
+
+    <!-- Indicateur de chargement -->
+    <div *ngIf="isLoading" class="loading-container">
+      <div class="spinner-large"></div>
+      <p>Chargement des déclarations...</p>
+    </div>
+
+    <div *ngIf="!isLoading" class="table-container">
+      <table class="declarations-table">
+        <thead>
+          <tr>
+            <th>Mois</th>
+            <th>Année</th>
+            <th>Total Opérations</th>
+            <th>Total Achats</th>
+            <th>Total Ventes</th>
+            <th>Statut</th>
+            <th>Date Création</th>
+            <th>Date Soumission</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let declaration of filteredDeclarations" [class]="'status-' + declaration.statut.toLowerCase()">
+            <td>
+              <strong>{{getMoisLabel(declaration.mois)}}</strong>
+            </td>
+            <td>{{declaration.annee}}</td>
+            <td>
+              <span class="badge badge-info">{{declaration.totalOperations}}</span>
+            </td>
+            <td>{{declaration.totalAchats | number:'1.2-2'}} TND</td>
+            <td>{{declaration.totalVentes | number:'1.2-2'}} TND</td>
+            <td>
+              <span class="status-badge" [class]="'status-' + declaration.statut.toLowerCase()">
+                {{getStatutLabel(declaration.statut)}}
+              </span>
+            </td>
+            <td>{{declaration.dateCreation | date:'dd/MM/yyyy'}}</td>
+            <td>{{declaration.dateSoumission | date:'dd/MM/yyyy'}}</td>
+            <td>
+              <div class="action-buttons">
+                <button
+                  class="btn btn-sm btn-primary"
+                  (click)="ouvrirOperations(declaration)"
+                  title="Voir les opérations">
+                  <i class="icon-eye"></i>
+                  Opérations
+                </button>
+
+                <button
+                  *ngIf="declaration.statut === 'BROUILLON'"
+                  class="btn btn-sm btn-success"
+                  (click)="soumettreDeclaration(declaration)"
+                  title="Soumettre à la BCT">
+                  <i class="icon-send"></i>
+                  Soumettre
+                </button>
+
+                <button
+                  class="btn btn-sm btn-secondary"
+                  (click)="telechargerDeclaration(declaration)"
+                  title="Télécharger CSV">
+                  <i class="icon-download"></i>
+                  CSV
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="filteredDeclarations.length === 0 && !isLoading" class="no-data">
+        <p>Aucune déclaration trouvée pour les critères sélectionnés.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Popup des opérations -->
+<app-operations-popup
+  *ngIf="showOperationsPopup"
+  [declaration]="selectedDeclaration"
+  [operations]="operationsForDeclaration"
+  [isLoading]="isLoadingOperations"
+  (close)="fermerPopupOperations()"
+  (operationToggled)="onOperationToggled($event)"
+  (saveChanges)="sauvegarderModifications()"
+  (declarerOperations)="declarerOperationsSelectionnees($event)">
+</app-operations-popup>

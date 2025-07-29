@@ -1,0 +1,190 @@
+<div class="popup-overlay" (click)="onOverlayClick($event)">
+  <div class="popup-container" (click)="$event.stopPropagation()">
+    <div class="popup-header">
+      <h2>
+        Opérations - {{getMoisLabel(declaration?.mois)}} {{declaration?.annee}}
+      </h2>
+      <button class="close-btn" (click)="close.emit()" title="Fermer">
+        <i class="icon-close"></i>
+      </button>
+    </div>
+
+    <div class="popup-content">
+      <!-- Informations de la déclaration -->
+      <div class="declaration-info">
+        <div class="info-cards-grid">
+          <div class="info-card status-card">
+            <div class="card-icon">
+              <div class="icon-symbol">📊</div>
+            </div>
+            <div class="card-content">
+              <h4>Statut de la Déclaration</h4>
+              <span class="status-badge" [class]="'status-' + declaration?.statut?.toLowerCase()">
+                {{getStatutLabel(declaration?.statut)}}
+              </span>
+            </div>
+          </div>
+
+          <div class="info-card operations-card">
+            <div class="card-icon">
+              <div class="icon-symbol">📋</div>
+            </div>
+            <div class="card-content">
+              <h4>Total Opérations</h4>
+              <span class="card-value primary">{{declaration?.totalOperations || 0}}</span>
+              <span class="card-subtitle">dans la déclaration</span>
+            </div>
+          </div>
+
+          <div class="info-card achats-card">
+            <div class="card-icon">
+              <div class="icon-symbol">💰</div>
+            </div>
+            <div class="card-content">
+              <h4>Total Achats</h4>
+              <span class="card-value success">{{declaration?.totalAchats | number:'1.2-2'}}</span>
+              <span class="card-currency">TND</span>
+            </div>
+          </div>
+
+          <div class="info-card ventes-card">
+            <div class="card-icon">
+              <div class="icon-symbol">💸</div>
+            </div>
+            <div class="card-content">
+              <h4>Total Ventes</h4>
+              <span class="card-value info">{{declaration?.totalVentes | number:'1.2-2'}}</span>
+              <span class="card-currency">TND</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtres pour les opérations -->
+      <div class="operations-filters">
+        <h4>Filtres des opérations</h4>
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label for="filterDevise">Devise:</label>
+            <select id="filterDevise" [(ngModel)]="filterDevise" (change)="applyFilters()" class="form-control">
+              <option value="">Toutes les devises</option>
+              <option *ngFor="let devise of deviseOptions" [value]="devise">{{devise}}</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterType">Type:</label>
+            <select id="filterType" [(ngModel)]="filterType" (change)="applyFilters()" class="form-control">
+              <option value="">Tous les types</option>
+              <option value="ACHAT">Achat</option>
+              <option value="VENTE">Vente</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterStatut">Statut:</label>
+            <select id="filterStatut" [(ngModel)]="filterStatut" (change)="applyFilters()" class="form-control">
+              <option value="">Tous les statuts</option>
+              <option value="VALIDEE">Validée</option>
+              <option value="DECLAREE">Déclarée</option>
+              <option value="EN_ATTENTE">En attente</option>
+            </select>
+          </div>
+
+
+        </div>
+      </div>
+
+
+
+      <!-- Tableau des opérations -->
+      <div class="operations-table-container">
+        <!-- Indicateur de chargement -->
+        <div *ngIf="isLoading" class="loading-container">
+          <div class="spinner"></div>
+          <p>Chargement des opérations...</p>
+        </div>
+
+        <div *ngIf="!isLoading" class="table-wrapper">
+          <table class="operations-table">
+            <thead>
+              <tr>
+                <th>
+                  <input
+                    type="checkbox"
+                    [checked]="areAllVisibleSelected()"
+                    [indeterminate]="areSomeVisibleSelected()"
+                    (change)="toggleAllVisible($event)">
+                </th>
+                <th>Date</th>
+                <th>N° Opération</th>
+                <th>Type</th>
+                <th>Devise</th>
+                <th>Montant Devise</th>
+                <th>Taux</th>
+                <th>Montant TND</th>
+                <th>Client</th>
+                <th>CIN</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let operation of filteredOperations; trackBy: trackByOperationId"
+                  [class]="getOperationRowClass(operation)">
+                <td>
+                  <input
+                    type="checkbox"
+                    [checked]="operation.selected"
+                    (change)="toggleOperationSelection(operation)">
+                </td>
+                <td>{{operation.date | date:'dd/MM/yyyy'}}</td>
+                <td>{{operation.numeroOperation}}</td>
+                <td>
+                  <span class="badge" [class]="'badge-' + operation.type.toLowerCase()">
+                    {{operation.type}}
+                  </span>
+                </td>
+                <td>{{operation.devise}}</td>
+                <td>{{operation.montantDevise | number:'1.2-2'}}</td>
+                <td>{{operation.tauxChange | number:'1.4-4'}}</td>
+                <td>{{operation.montantTND | number:'1.2-2'}} TND</td>
+                <td>{{operation.clientNom}}</td>
+                <td>{{operation.clientCIN}}</td>
+                <td>
+                  <span class="status-badge" [class]="'status-' + operation.statut.toLowerCase()">
+                    {{operation.statut}}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="filteredOperations.length === 0 && !isLoading" class="no-data">
+            <p>Aucune opération trouvée pour les critères sélectionnés.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="popup-footer">
+      <div class="footer-info">
+        <span>{{filteredOperations.length}} opération(s) affichée(s)</span>
+        <span>{{getSelectedOperationsCount()}} opération(s) sélectionnée(s)</span>
+      </div>
+      <div class="footer-actions">
+        <button
+          class="btn btn-primary"
+          (click)="declarerOperationsSelectionnees()"
+          [disabled]="getSelectedOperationsCount() === 0 || isDeclaringOperations">
+          <span *ngIf="isDeclaringOperations" class="spinner-small"></span>
+          <i *ngIf="!isDeclaringOperations" class="icon-send"></i>
+          {{isDeclaringOperations ? 'Déclaration en cours...' : 'Déclarer'}}
+        </button>
+        <button class="btn btn-secondary" (click)="close.emit()">
+          <i class="icon-close"></i>
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

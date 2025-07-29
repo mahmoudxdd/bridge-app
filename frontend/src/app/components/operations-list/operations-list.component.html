@@ -1,0 +1,168 @@
+<div class="operations-container">
+  <div class="header">
+    <h1>Gestion des Opérations de Change</h1>
+    <p class="subtitle">Bureau de Change - Déclarations à la Banque Centrale de Tunisie</p>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters-section">
+    <h3>Filtres</h3>
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label for="mois">Mois:</label>
+        <select id="mois" [(ngModel)]="selectedMois" (change)="onFilterChange()" class="form-control">
+          <option *ngFor="let mois of moisOptions" [value]="mois.value">{{mois.label}}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="annee">Année:</label>
+        <select id="annee" [(ngModel)]="selectedAnnee" (change)="onFilterChange()" class="form-control">
+          <option *ngFor="let annee of anneeOptions" [value]="annee">{{annee}}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="devise">Devise:</label>
+        <select id="devise" [(ngModel)]="selectedDevise" (change)="onFilterChange()" class="form-control">
+          <option value="">Toutes les devises</option>
+          <option *ngFor="let devise of deviseOptions" [value]="devise">{{devise}}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="type">Type:</label>
+        <select id="type" [(ngModel)]="selectedType" (change)="onFilterChange()" class="form-control">
+          <option value="">Tous les types</option>
+          <option *ngFor="let type of typeOptions" [value]="type">{{type}}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="statut">Statut:</label>
+        <select id="statut" [(ngModel)]="selectedStatut" (change)="onFilterChange()" class="form-control">
+          <option value="">Tous les statuts</option>
+          <option *ngFor="let statut of statutOptions" [value]="statut">{{statut}}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages d'état -->
+  <div *ngIf="successMessage" class="alert alert-success">
+    <i class="icon-check"></i>
+    {{successMessage}}
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-error">
+    <i class="icon-warning"></i>
+    {{errorMessage}}
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <h4>Total Opérations</h4>
+        <p class="stat-value">{{getTotalOperations()}}</p>
+      </div>
+      <div class="stat-card">
+        <h4>Montant Total (TND)</h4>
+        <p class="stat-value">{{getTotalMontantTND() | number:'1.2-2'}} TND</p>
+      </div>
+      <div class="stat-card">
+        <h4>Opérations Validées</h4>
+        <p class="stat-value">{{totalOperationsValidees}}</p>
+        <small>Prêtes pour déclaration BCT</small>
+      </div>
+      <div class="stat-card">
+        <h4>Période</h4>
+        <p class="stat-value">{{getMoisLabel(selectedMois)}} {{selectedAnnee}}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boutons d'action -->
+  <div class="actions-section">
+    <h3>Actions pour {{getMoisLabel(selectedMois)}} {{selectedAnnee}}</h3>
+    <div class="declaration-info">
+      <p><strong>{{totalOperationsValidees}}</strong> opérations validées prêtes pour la déclaration à la BCT</p>
+    </div>
+    <div class="action-buttons">
+      <button
+        class="btn btn-primary btn-large"
+        (click)="declarerOperationsMensuelle()"
+        [disabled]="isDeclarationLoading || totalOperationsValidees === 0">
+        <span *ngIf="isDeclarationLoading" class="spinner"></span>
+        <i *ngIf="!isDeclarationLoading" class="icon-send"></i>
+        {{isDeclarationLoading ? 'Déclaration en cours...' : 'Déclarer Toutes les Opérations BCT'}}
+      </button>
+
+      <button class="btn btn-secondary" (click)="genererDeclaration()" [disabled]="isLoading">
+        <i class="icon-file"></i>
+        Générer Aperçu Déclaration
+      </button>
+
+      <button class="btn btn-success" (click)="telechargerDeclaration()" [disabled]="isLoading">
+        <i class="icon-download"></i>
+        Télécharger Déclaration CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- Tableau des opérations -->
+  <div class="operations-section">
+    <h3>Liste des Opérations</h3>
+
+    <!-- Indicateur de chargement -->
+    <div *ngIf="isLoading" class="loading-container">
+      <div class="spinner-large"></div>
+      <p>Chargement des opérations...</p>
+    </div>
+
+    <div *ngIf="!isLoading" class="table-container">
+      <table class="operations-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>N° Opération</th>
+            <th>Type</th>
+            <th>Devise</th>
+            <th>Montant Devise</th>
+            <th>Taux</th>
+            <th>Montant TND</th>
+            <th>Client</th>
+            <th>CIN</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let operation of filteredOperations" [class]="'status-' + operation.statut.toLowerCase()">
+            <td>{{operation.date | date:'dd/MM/yyyy'}}</td>
+            <td>{{operation.numeroOperation}}</td>
+            <td>
+              <span class="badge" [class]="'badge-' + operation.type.toLowerCase()">
+                {{operation.type}}
+              </span>
+            </td>
+            <td>{{operation.devise}}</td>
+            <td>{{operation.montantDevise | number:'1.2-2'}}</td>
+            <td>{{operation.tauxChange | number:'1.4-4'}}</td>
+            <td>{{operation.montantTND | number:'1.2-2'}} TND</td>
+            <td>{{operation.clientNom}}</td>
+            <td>{{operation.clientCIN}}</td>
+            <td>
+              <span class="status-badge" [class]="'status-' + operation.statut.toLowerCase()">
+                {{operation.statut}}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="filteredOperations.length === 0 && !isLoading" class="no-data">
+        <p>Aucune opération trouvée pour les critères sélectionnés.</p>
+      </div>
+    </div>
+  </div>
+</div>
