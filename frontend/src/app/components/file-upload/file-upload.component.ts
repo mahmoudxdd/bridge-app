@@ -232,4 +232,19 @@ export class FileUploadComponent implements OnInit {
     const bureau = this.bureauxChange.find(b => b.id === id);
     return bureau ? bureau.nom : 'Bureau inconnu';
   }
+
+  // Propriété pour les statistiques
+  get fichiers(): FichierDeclaration[] {
+    return this.fichiersStockes;
+  }
+
+  exporterDonnees(): void {
+    // Logique d'export des données
+    console.log('Export des fichiers de déclaration');
+    // TODO: Implémenter l'export CSV/Excel
+  }
+
+  getFichiersByStatut(statut: string): FichierDeclaration[] {
+    return this.fichiersStockes.filter(f => f.statut === statut);
+  }
 }

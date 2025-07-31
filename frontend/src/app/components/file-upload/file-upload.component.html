@@ -1,7 +1,42 @@
 <div class="file-upload-container">
-  <div class="header">
-    <h2>Gestion des Déclarations Manuelles</h2>
-    <p class="subtitle">Importez vos fichiers de déclaration CSV ou Excel pour traitement automatique</p>
+  <!-- En-tête -->
+  <div class="dashboard-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-file-upload"></i>
+        Gestion des Déclarations Manuelles
+      </h1>
+      <p class="subtitle">Importez vos fichiers de déclaration CSV ou Excel pour traitement automatique</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-export" (click)="exporterDonnees()">
+        <i class="fas fa-download"></i>
+        Exporter
+      </button>
+    </div>
+  </div>
+
+  <!-- Cartes de statistiques -->
+  <div class="stats-grid">
+    <div class="stat-card total clickable">
+      <div class="card-value">{{fichiers.length}}</div>
+      <div class="card-label">Total Fichiers</div>
+    </div>
+
+    <div class="stat-card declared clickable">
+      <div class="card-value">{{getFichiersByStatut('TRAITE').length}}</div>
+      <div class="card-label">Fichiers Traités</div>
+    </div>
+
+    <div class="stat-card not-declared clickable">
+      <div class="card-value">{{getFichiersByStatut('EN_ATTENTE').length}}</div>
+      <div class="card-label">En Attente</div>
+    </div>
+
+    <div class="stat-card failed clickable">
+      <div class="card-value">{{getFichiersByStatut('ERREUR').length}}</div>
+      <div class="card-label">Erreurs</div>
+    </div>
   </div>
 
   <!-- Messages d'état -->

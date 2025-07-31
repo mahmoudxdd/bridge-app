@@ -1,0 +1,273 @@
+<?php
+
+namespace App\Controller;
+
+use App\Applications\BctValidationApp\ValidateDeclarationAction;
+use App\Applications\BctValidationApp\Message\ValidationRequest;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpFoundation\Response;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Contrôleur pour la validation des déclarations BCT
+ */
+#[Route('/api/bct', name: 'api_bct_')]
+class BctValidationController extends AbstractController
+{
+    private ValidateDeclarationAction $validateAction;
+    private LoggerInterface $logger;
+
+    public function __construct(
+        ValidateDeclarationAction $validateAction,
+        LoggerInterface $logger
+    ) {
+        $this->validateAction = $validateAction;
+        $this->logger = $logger;
+    }
+
+    /**
+     * Valide une déclaration BCT
+     */
+    #[Route('/validate', name: 'validate', methods: ['POST'])]
+    public function validateDeclaration(Request $request): JsonResponse
+    {
+        try {
+            // 1. Récupérer et décoder le JSON
+            $jsonData = $request->getContent();
+            $data = json_decode($jsonData, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return $this->createErrorResponse(
+                    'JSON invalide: ' . json_last_error_msg(),
+                    Response::HTTP_BAD_REQUEST,
+                    'INVALID_JSON'
+                );
+            }
+
+            // 2. Créer la requête de validation
+            $validationRequest = new ValidationRequest($data);
+
+            // 3. Vérifier la structure de base
+            if (!$validationRequest->isValidStructure()) {
+                $structureErrors = $validationRequest->getStructureErrors();
+                return $this->createValidationErrorResponse($structureErrors);
+            }
+
+            // 4. Logger la requête
+            $this->logger->info('BCT Validation Request', [
+                'office_id' => $validationRequest->getHeader()['office_id'] ?? 'unknown',
+                'period' => $validationRequest->getHeader()['declaration_period'] ?? 'unknown',
+                'operations_count' => count($validationRequest->getDetails()),
+                'ip' => $request->getClientIp()
+            ]);
+
+            // 5. Exécuter la validation
+            $response = $this->validateAction->execute($validationRequest);
+
+            // 6. Logger le résultat
+            $this->logger->info('BCT Validation Result', [
+                'is_valid' => $response->isValid(),
+                'error_count' => count($response->getErrors()),
+                'warning_count' => count($response->getWarnings())
+            ]);
+
+            // 7. Retourner la réponse
+            return new JsonResponse(
+                $response->toArray(),
+                $response->isValid() ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY
+            );
+
+        } catch (\Exception $e) {
+            $this->logger->error('BCT Validation Error', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return $this->createErrorResponse(
+                'Erreur interne lors de la validation',
+                Response::HTTP_INTERNAL_SERVER_ERROR,
+                'INTERNAL_ERROR'
+            );
+        }
+    }
+
+    /**
+     * Retourne les référentiels BCT disponibles
+     */
+    #[Route('/referentials', name: 'referentials', methods: ['GET'])]
+    public function getReferentials(): JsonResponse
+    {
+        try {
+            $referentials = [
+                'currency_codes' => [
+                    '840' => 'USD',
+                    '978' => 'EUR',
+                    '826' => 'GBP',
+                    '756' => 'CHF',
+                    '392' => 'JPY'
+                ],
+                'country_codes' => [
+                    '840' => 'USA',
+                    '250' => 'FRA',
+                    '276' => 'DEU',
+                    '826' => 'GBR',
+                    '788' => 'TUN'
+                ],
+                'operation_codes' => [
+                    'A0' => 'Achat auprès d\'un client',
+                    'A1' => 'Achat auprès d\'un intermédiaire agréé',
+                    'A2' => 'Achat auprès d\'une banque',
+                    'V0' => 'Vente à un client',
+                    'V1' => 'Vente à un intermédiaire agréé',
+                    'V2' => 'Vente à une banque',
+                    'V3' => 'Vente à la BCT'
+                ],
+                'nature_codes' => [
+                    'purchase' => [1, 2, 3, 4, 5, 6, 7],
+                    'sale' => [8, 9, 10, 11]
+                ],
+                'bop_codes' => [
+                    '0510' => 'Voyages d\'affaires',
+                    '0520' => 'Voyages personnels',
+                    '0610' => 'Transport de passagers',
+                    '0710' => 'Services de communication'
+                ]
+            ];
+
+            return new JsonResponse([
+                'success' => true,
+                'data' => $referentials,
+                'timestamp' => date('Y-m-d H:i:s')
+            ]);
+
+        } catch (\Exception $e) {
+            return $this->createErrorResponse(
+                'Erreur lors de la récupération des référentiels',
+                Response::HTTP_INTERNAL_SERVER_ERROR,
+                'REFERENTIALS_ERROR'
+            );
+        }
+    }
+
+    /**
+     * Valide un fichier JSON uploadé
+     */
+    #[Route('/validate-file', name: 'validate_file', methods: ['POST'])]
+    public function validateFile(Request $request): JsonResponse
+    {
+        try {
+            $uploadedFile = $request->files->get('declaration_file');
+
+            if (!$uploadedFile) {
+                return $this->createErrorResponse(
+                    'Aucun fichier fourni',
+                    Response::HTTP_BAD_REQUEST,
+                    'MISSING_FILE'
+                );
+            }
+
+            // Vérifier l'extension
+            if ($uploadedFile->getClientOriginalExtension() !== 'json') {
+                return $this->createErrorResponse(
+                    'Seuls les fichiers JSON sont acceptés',
+                    Response::HTTP_BAD_REQUEST,
+                    'INVALID_FILE_TYPE'
+                );
+            }
+
+            // Vérifier la taille (max 10MB)
+            if ($uploadedFile->getSize() > 10 * 1024 * 1024) {
+                return $this->createErrorResponse(
+                    'Fichier trop volumineux (max 10MB)',
+                    Response::HTTP_BAD_REQUEST,
+                    'FILE_TOO_LARGE'
+                );
+            }
+
+            // Lire et valider le contenu
+            $content = file_get_contents($uploadedFile->getPathname());
+            $data = json_decode($content, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return $this->createErrorResponse(
+                    'Fichier JSON invalide: ' . json_last_error_msg(),
+                    Response::HTTP_BAD_REQUEST,
+                    'INVALID_JSON_FILE'
+                );
+            }
+
+            // Créer une nouvelle requête avec le contenu du fichier
+            $newRequest = new Request([], [], [], [], [], [], json_encode($data));
+            $newRequest->headers->set('Content-Type', 'application/json');
+
+            // Déléguer à la méthode de validation standard
+            return $this->validateDeclaration($newRequest);
+
+        } catch (\Exception $e) {
+            $this->logger->error('File Validation Error', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return $this->createErrorResponse(
+                'Erreur lors de la validation du fichier',
+                Response::HTTP_INTERNAL_SERVER_ERROR,
+                'FILE_VALIDATION_ERROR'
+            );
+        }
+    }
+
+    /**
+     * Endpoint de santé pour vérifier le service
+     */
+    #[Route('/health', name: 'health', methods: ['GET'])]
+    public function health(): JsonResponse
+    {
+        return new JsonResponse([
+            'status' => 'healthy',
+            'service' => 'BCT Validation API',
+            'version' => '1.0.0',
+            'timestamp' => date('Y-m-d H:i:s'),
+            'endpoints' => [
+                'POST /api/bct/validate' => 'Valider une déclaration JSON',
+                'POST /api/bct/validate-file' => 'Valider un fichier JSON',
+                'GET /api/bct/referentials' => 'Obtenir les référentiels',
+                'GET /api/bct/health' => 'Vérifier la santé du service'
+            ]
+        ]);
+    }
+
+    /**
+     * Crée une réponse d'erreur standardisée
+     */
+    private function createErrorResponse(string $message, int $statusCode, string $errorCode): JsonResponse
+    {
+        return new JsonResponse([
+            'success' => false,
+            'error' => [
+                'message' => $message,
+                'code' => $errorCode,
+                'timestamp' => date('Y-m-d H:i:s')
+            ]
+        ], $statusCode);
+    }
+
+    /**
+     * Crée une réponse d'erreur de validation
+     */
+    private function createValidationErrorResponse(array $errors): JsonResponse
+    {
+        return new JsonResponse([
+            'is_valid' => false,
+            'errors' => $errors,
+            'warnings' => [],
+            'summary' => [
+                'total_errors' => count($errors),
+                'validation_timestamp' => date('Y-m-d H:i:s')
+            ]
+        ], Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+}

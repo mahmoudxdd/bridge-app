@@ -68,6 +68,84 @@ export class FakeApiService {
         responsable: 'Amina Belhadj',
         statut: 'ACTIF' as const,
         dateCreation: new Date('2021-03-15')
+      },
+      {
+        id: 'BC003',
+        nom: 'Bureau de Change Sfax',
+        adresse: 'Rue de la République, Sfax',
+        ville: 'Sfax',
+        codePostal: '3000',
+        telephone: '+216 74 789 123',
+        email: 'sfax@bureauchange.tn',
+        numeroLicence: 'BC-2021-003',
+        responsable: 'Mohamed Trabelsi',
+        statut: 'ACTIF' as const,
+        dateCreation: new Date('2021-06-10')
+      },
+      {
+        id: 'BC004',
+        nom: 'Bureau de Change Monastir',
+        adresse: 'Avenue de l\'Indépendance, Monastir',
+        ville: 'Monastir',
+        codePostal: '5000',
+        telephone: '+216 73 321 654',
+        email: 'monastir@bureauchange.tn',
+        numeroLicence: 'BC-2022-004',
+        responsable: 'Fatma Khelifi',
+        statut: 'INACTIF' as const,
+        dateCreation: new Date('2022-02-20')
+      },
+      {
+        id: 'BC005',
+        nom: 'Bureau de Change Bizerte',
+        adresse: 'Place de la Kasbah, Bizerte',
+        ville: 'Bizerte',
+        codePostal: '7000',
+        telephone: '+216 72 987 456',
+        email: 'bizerte@bureauchange.tn',
+        numeroLicence: 'BC-2022-005',
+        responsable: 'Ahmed Bouazizi',
+        statut: 'SUSPENDU' as const,
+        dateCreation: new Date('2022-08-15')
+      },
+      {
+        id: 'BC006',
+        nom: 'Bureau de Change Gabès',
+        adresse: 'Avenue Farhat Hached, Gabès',
+        ville: 'Gabès',
+        codePostal: '6000',
+        telephone: '+216 75 654 321',
+        email: 'gabes@bureauchange.tn',
+        numeroLicence: 'BC-2023-006',
+        responsable: 'Leila Hamdi',
+        statut: 'ACTIF' as const,
+        dateCreation: new Date('2023-01-10')
+      },
+      {
+        id: 'BC007',
+        nom: 'Bureau de Change Kairouan',
+        adresse: 'Avenue de la République, Kairouan',
+        ville: 'Kairouan',
+        codePostal: '3100',
+        telephone: '+216 77 147 258',
+        email: 'kairouan@bureauchange.tn',
+        numeroLicence: 'BC-2023-007',
+        responsable: 'Sami Jebali',
+        statut: 'ACTIF' as const,
+        dateCreation: new Date('2023-04-05')
+      },
+      {
+        id: 'BC008',
+        nom: 'Bureau de Change Nabeul',
+        adresse: 'Avenue Tahar Ben Ammar, Nabeul',
+        ville: 'Nabeul',
+        codePostal: '8000',
+        telephone: '+216 72 369 147',
+        email: 'nabeul@bureauchange.tn',
+        numeroLicence: 'BC-2023-008',
+        responsable: 'Nadia Gharbi',
+        statut: 'ACTIF' as const,
+        dateCreation: new Date('2023-07-12')
       }
     ];
 

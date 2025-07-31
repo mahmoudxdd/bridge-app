@@ -244,4 +244,16 @@ export class MonthlyDeclarationsComponent implements OnInit {
   getDeclarationsByStatut(statut: string): DeclarationMensuelle[] {
     return this.filteredDeclarations.filter(d => d.statut === statut);
   }
+
+  exporterDonnees(): void {
+    // Logique d'export des données
+    console.log('Export des déclarations mensuelles');
+    // TODO: Implémenter l'export CSV/Excel
+  }
+
+  reinitialiserFiltres(): void {
+    this.selectedAnnee = new Date().getFullYear();
+    this.selectedStatut = '';
+    this.onFilterChange();
+  }
 }

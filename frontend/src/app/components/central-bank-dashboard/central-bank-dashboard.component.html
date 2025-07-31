@@ -1,0 +1,404 @@
+<div class="central-bank-dashboard">
+  <!-- En-tête -->
+  <div class="dashboard-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-university"></i>
+        Tableau de Bord - Banque Centrale de Tunisie
+      </h1>
+      <p class="subtitle">Supervision des Bureaux de Change et Déclarations</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-export" (click)="exporterDonnees()">
+        <i class="fas fa-download"></i>
+        Exporter
+      </button>
+    </div>
+  </div>
+
+  <!-- Cartes de statistiques -->
+  <div class="stats-grid">
+    <div class="stat-card total clickable" (click)="filtrerParStatut('TOUS')">
+      <div class="card-value">{{ statistiques.totalBureaux }}</div>
+      <div class="card-label">Total Bureaux</div>
+    </div>
+
+    <div class="stat-card declared clickable" (click)="filtrerParStatut('DECLAREE')">
+      <div class="card-value">{{ statistiques.bureauxDeclares }}</div>
+      <div class="card-label">Bureaux Déclarés</div>
+    </div>
+
+    <div class="stat-card not-declared clickable" (click)="filtrerParStatut('NON_DECLAREE')">
+      <div class="card-value">{{ statistiques.bureauxNonDeclares }}</div>
+      <div class="card-label">Non Déclarés</div>
+    </div>
+
+    <div class="stat-card failed clickable" (click)="filtrerParStatut('ECHOUEE')">
+      <div class="card-value">{{ statistiques.declarationsEchouees }}</div>
+      <div class="card-label">Déclarations Échouées</div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters-section">
+    <div class="filters-header">
+      <h2>Filtres</h2>
+      <button class="btn-reset" (click)="reinitialiserFiltres()">
+        <i class="fas fa-undo"></i>
+        Réinitialiser
+      </button>
+    </div>
+
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label for="ville">Ville</label>
+        <select 
+          id="ville" 
+          [(ngModel)]="filtres.ville" 
+          (change)="onFiltreChange()"
+          class="form-control">
+          <option value="">Toutes les villes</option>
+          <option *ngFor="let ville of villesOptions" [value]="ville">{{ ville }}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="statut">Statut Bureau</label>
+        <select 
+          id="statut" 
+          [(ngModel)]="filtres.statut" 
+          (change)="onFiltreChange()"
+          class="form-control">
+          <option value="">Tous les statuts</option>
+          <option *ngFor="let statut of statutOptions" [value]="statut">{{ statut }}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="mois">Mois</label>
+        <select
+          id="mois"
+          [(ngModel)]="filtres.mois"
+          (change)="onFiltreChange()"
+          class="form-control">
+          <option *ngFor="let mois of moisOptions" [value]="mois.value">{{ mois.label }}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" class="error-message">
+    <i class="fas fa-exclamation-circle"></i>
+    {{ errorMessage }}
+  </div>
+
+  <!-- Indicateur de chargement -->
+  <div *ngIf="isLoading" class="loading-indicator">
+    <div class="spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Tableau des bureaux de change -->
+  <div class="bureaux-section" *ngIf="!isLoading">
+    <div class="section-header">
+      <h2>
+        <i class="fas fa-table"></i>
+        Bureaux de Change et Déclarations
+        <span class="count">({{ bureauxFiltres.length }})</span>
+      </h2>
+    </div>
+
+    <div class="table-container" *ngIf="bureauxFiltres.length > 0">
+      <table class="bureaux-table">
+        <thead>
+          <tr>
+            <th>ID Bureau</th>
+            <th>Nom du Bureau</th>
+            <th>Ville</th>
+            <th>Responsable</th>
+            <th>Statut Bureau</th>
+            <th>Statut Déclaration</th>
+            <th>Nb Opérations</th>
+            <th>Montant Total (TND)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let bureau of bureauxFiltres"
+              [class.actif]="bureau.statut === 'ACTIF'"
+              [class.inactif]="bureau.statut === 'INACTIF'"
+              [class.suspendu]="bureau.statut === 'SUSPENDU'">
+
+            <td class="bureau-id">
+              <strong>{{ bureau.id }}</strong>
+            </td>
+
+            <td class="bureau-nom">
+              <div class="nom-info">
+                <h4>{{ bureau.nom }}</h4>
+                <small>{{ bureau.numeroLicence }}</small>
+              </div>
+            </td>
+
+            <td class="bureau-ville">
+              <i class="fas fa-map-marker-alt"></i>
+              {{ bureau.ville }}
+            </td>
+
+            <td class="bureau-responsable">
+              <i class="fas fa-user"></i>
+              {{ bureau.responsable }}
+            </td>
+
+            <td class="bureau-statut">
+              <span class="badge statut-bureau" [class]="bureau.statut.toLowerCase()">
+                {{ bureau.statut }}
+              </span>
+            </td>
+
+            <td class="declaration-statut">
+              <span
+                class="badge statut-declaration"
+                [class]="getStatutDeclarationClass(bureau.id)">
+                {{ getStatutDeclaration(bureau.id) }}
+              </span>
+            </td>
+
+            <td class="operations-count">
+              <span class="count-badge">
+                {{ getOperationsCount(bureau.id) }}
+              </span>
+            </td>
+
+            <td class="montant-total">
+              <span class="montant">
+                {{ getMontantTotal(bureau.id) | number:'1.2-2' }} TND
+              </span>
+            </td>
+
+            <td class="actions">
+              <button
+                class="btn btn-details"
+                (click)="ouvrirPopupDetails(bureau)"
+                title="Voir les détails et opérations">
+                <i class="fas fa-info-circle"></i>
+                Détails
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Message si aucun bureau trouvé -->
+    <div *ngIf="bureauxFiltres.length === 0" class="no-data">
+      <i class="fas fa-search"></i>
+      <h3>Aucun bureau trouvé</h3>
+      <p>Aucun bureau de change ne correspond aux critères de filtrage sélectionnés.</p>
+    </div>
+  </div>
+
+  <!-- Popup des détails du bureau -->
+  <div *ngIf="showDetailsPopup" class="popup-overlay" (click)="fermerPopupDetails()">
+    <div class="popup-content" (click)="$event.stopPropagation()">
+      <div class="popup-header">
+        <h2>
+          <i class="fas fa-building"></i>
+          Détails du Bureau - {{ bureauSelectionne?.nom }}
+        </h2>
+        <button class="btn-close" (click)="fermerPopupDetails()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="popup-body" *ngIf="bureauSelectionne">
+        <!-- Informations du bureau -->
+        <div class="bureau-info-section">
+          <h3><i class="fas fa-info-circle"></i> Informations du Bureau</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <label>ID Bureau:</label>
+              <span>{{ bureauSelectionne.id }}</span>
+            </div>
+            <div class="info-item">
+              <label>Nom:</label>
+              <span>{{ bureauSelectionne.nom }}</span>
+            </div>
+            <div class="info-item">
+              <label>Numéro de Licence:</label>
+              <span>{{ bureauSelectionne.numeroLicence }}</span>
+            </div>
+            <div class="info-item">
+              <label>Ville:</label>
+              <span>{{ bureauSelectionne.ville }}</span>
+            </div>
+            <div class="info-item">
+              <label>Adresse:</label>
+              <span>{{ bureauSelectionne.adresse }}</span>
+            </div>
+            <div class="info-item">
+              <label>Responsable:</label>
+              <span>{{ bureauSelectionne.responsable }}</span>
+            </div>
+            <div class="info-item">
+              <label>Téléphone:</label>
+              <span>{{ bureauSelectionne.telephone }}</span>
+            </div>
+            <div class="info-item">
+              <label>Email:</label>
+              <span>{{ bureauSelectionne.email }}</span>
+            </div>
+            <div class="info-item">
+              <label>Statut Bureau:</label>
+              <span class="badge statut-bureau" [class]="bureauSelectionne.statut.toLowerCase()">
+                {{ bureauSelectionne.statut }}
+              </span>
+            </div>
+            <div class="info-item">
+              <label>Statut Déclaration:</label>
+              <span class="badge statut-declaration" [class]="getStatutDeclarationClass(bureauSelectionne.id)">
+                {{ getStatutDeclaration(bureauSelectionne.id) }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistiques des opérations -->
+        <div class="operations-stats-section">
+          <h3><i class="fas fa-chart-bar"></i> Statistiques des Opérations</h3>
+          <div class="stats-cards">
+            <div class="stat-card">
+              <div class="stat-value">{{ getOperationsCount(bureauSelectionne.id) }}</div>
+              <div class="stat-label">Total Opérations</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">{{ getMontantTotal(bureauSelectionne.id) | number:'1.2-2' }}</div>
+              <div class="stat-label">Montant Total (TND)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">{{ getOperationsAchat() }}</div>
+              <div class="stat-label">Opérations d'Achat</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">{{ getOperationsVente() }}</div>
+              <div class="stat-label">Opérations de Vente</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historique des déclarations -->
+        <div class="declarations-history-section">
+          <h3><i class="fas fa-history"></i> Historique des Déclarations</h3>
+          <div class="declarations-table-container" *ngIf="declarationsBureau.length > 0">
+            <table class="declarations-table">
+              <thead>
+                <tr>
+                  <th>Période</th>
+                  <th>Date Création</th>
+                  <th>Date Soumission</th>
+                  <th>Nb Opérations</th>
+                  <th>Total Achats (TND)</th>
+                  <th>Total Ventes (TND)</th>
+                  <th>Montant Total (TND)</th>
+                  <th>Statut</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let declaration of declarationsBureau"
+                    [class]="'status-row-' + declaration.statut.toLowerCase()">
+                  <td class="periode">
+                    <strong>{{ getMoisLabel(declaration.mois) }} {{ declaration.annee }}</strong>
+                  </td>
+                  <td>{{ declaration.dateCreation | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    <span *ngIf="declaration.dateSoumission">
+                      {{ declaration.dateSoumission | date:'dd/MM/yyyy HH:mm' }}
+                    </span>
+                    <span *ngIf="!declaration.dateSoumission" class="text-muted">-</span>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge badge-info">{{ declaration.totalOperations }}</span>
+                  </td>
+                  <td class="montant">{{ declaration.totalAchats | number:'1.2-2' }}</td>
+                  <td class="montant">{{ declaration.totalVentes | number:'1.2-2' }}</td>
+                  <td class="montant-total">
+                    <strong>{{ (declaration.totalAchats + declaration.totalVentes) | number:'1.2-2' }}</strong>
+                  </td>
+                  <td>
+                    <span class="badge statut-declaration" [class]="'statut-' + declaration.statut.toLowerCase()">
+                      {{ getStatutDeclarationLabel(declaration.statut) }}
+                    </span>
+                  </td>
+                  <td class="actions-declaration">
+                    <button
+                      class="btn btn-sm btn-operations"
+                      (click)="voirOperationsDeclaration(declaration)"
+                      title="Voir les opérations de cette déclaration">
+                      <i class="fas fa-eye"></i>
+                      Opérations
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Message si aucune déclaration -->
+          <div *ngIf="declarationsBureau.length === 0" class="no-declarations">
+            <i class="fas fa-info-circle"></i>
+            <p>Aucune déclaration trouvée pour ce bureau.</p>
+          </div>
+        </div>
+
+        <!-- Détail des opérations d'une déclaration sélectionnée -->
+        <div class="operations-detail-section" *ngIf="operationsBureau.length > 0 && declarationSelectionnee">
+          <h3>
+            <i class="fas fa-list"></i>
+            Opérations - {{ getMoisLabel(declarationSelectionnee.mois) }} {{ declarationSelectionnee.annee }}
+            <span class="operations-count">({{ operationsBureau.length }} opérations)</span>
+          </h3>
+          <div class="operations-table-container">
+            <table class="operations-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Devise</th>
+                  <th>Montant Devise</th>
+                  <th>Taux</th>
+                  <th>Montant TND</th>
+                  <th>Client</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let operation of operationsBureau">
+                  <td>{{ operation.date | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    <span class="badge type-operation" [class]="operation.type.toLowerCase()">
+                      {{ operation.type }}
+                    </span>
+                  </td>
+                  <td class="devise">{{ operation.devise }}</td>
+                  <td class="montant">{{ operation.montantDevise | number:'1.2-2' }}</td>
+                  <td class="taux">{{ operation.tauxChange | number:'1.4-4' }}</td>
+                  <td class="montant-tnd">
+                    <strong>{{ operation.montantTND | number:'1.2-2' }}</strong>
+                  </td>
+                  <td class="client">{{ operation.clientNom || '-' }}</td>
+                  <td>
+                    <span class="badge statut-operation" [class]="operation.statut.toLowerCase()">
+                      {{ operation.statut }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

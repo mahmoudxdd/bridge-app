@@ -1,0 +1,1131 @@
+.central-bank-dashboard {
+  padding: 20px;
+  background-color: #f5f5f5;
+  min-height: 100vh;
+
+  // En-tête
+  .dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 25px 30px;
+    background: linear-gradient(135deg, #0a2463 0%, #1a3a8a 100%);
+    border-radius: 12px;
+    color: white;
+    box-shadow: 0 4px 15px rgba(10, 36, 99, 0.2);
+
+    .header-content {
+      h1 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+
+        i {
+          font-size: 2.2rem;
+        }
+      }
+
+      .subtitle {
+        margin: 8px 0 0 0;
+        opacity: 0.9;
+        font-size: 1.1rem;
+      }
+    }
+
+    .header-actions {
+      .btn-export {
+        background: rgba(255, 255, 255, 0.15);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        padding: 10px 20px;
+        border-radius: 6px;
+        font-weight: 500;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.25);
+          border-color: rgba(255, 255, 255, 0.5);
+          transform: translateY(-1px);
+        }
+
+        i {
+          margin-right: 6px;
+          font-size: 12px;
+        }
+      }
+    }
+  }
+
+  // Grille des statistiques
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+
+    .stat-card {
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      text-align: left;
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      }
+
+      .card-value {
+        font-size: 32px;
+        font-weight: 700;
+        margin: 0 0 8px 0;
+        line-height: 1;
+      }
+
+      .card-label {
+        font-size: 14px;
+        font-weight: 500;
+        margin: 0;
+        opacity: 0.9;
+      }
+
+      // Couleurs spécifiques pour chaque carte
+      &.total {
+        background: #247ba0;
+        color: white;
+      }
+
+      &.declared {
+        background: #605f5e;
+        color: white;
+      }
+
+      &.not-declared {
+        background: #e2e2e2;
+        color: #333;
+      }
+
+      &.failed {
+        background: #fb3640;
+        color: white;
+      }
+    }
+  }
+
+  // Section des filtres
+  .filters-section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+
+    .filters-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+
+      h2 {
+        margin: 0;
+        color: #333;
+        font-size: 1.2rem;
+        font-weight: 600;
+      }
+
+      .btn-reset {
+        background: #f8f9fa;
+        color: #6c757d;
+        border: 1px solid #dee2e6;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+
+        &:hover {
+          background: #e9ecef;
+          color: #495057;
+        }
+
+        i {
+          margin-right: 4px;
+          font-size: 0.8rem;
+        }
+      }
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+
+      .filter-group {
+        label {
+          display: block;
+          margin-bottom: 5px;
+          font-weight: 500;
+          color: #333;
+          font-size: 0.85rem;
+        }
+
+        .form-control {
+          width: 100%;
+          padding: 8px 10px;
+          border: 1px solid #ddd;
+          border-radius: 4px;
+          font-size: 0.9rem;
+          transition: all 0.3s ease;
+          background: white;
+
+          &:focus {
+            outline: none;
+            border-color: #0a2463;
+            box-shadow: 0 0 0 2px rgba(10, 36, 99, 0.1);
+          }
+        }
+      }
+    }
+  }
+
+  // Messages d'erreur et de chargement
+  .error-message {
+    background: #fee;
+    color: #c0392b;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #e74c3c;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    i {
+      font-size: 1.2rem;
+    }
+  }
+
+  .loading-indicator {
+    text-align: center;
+    padding: 40px;
+    color: #7f8c8d;
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #ecf0f1;
+      border-top: 4px solid #0a2463;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 15px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  }
+
+  // Section des bureaux
+  .bureaux-section {
+    .section-header {
+      margin-bottom: 20px;
+
+      h2 {
+        margin: 0;
+        color: #2c3e50;
+        font-size: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .count {
+          color: #7f8c8d;
+          font-weight: 400;
+          font-size: 1.2rem;
+        }
+      }
+    }
+
+    .table-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+
+      .bureaux-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+
+        thead {
+          background: linear-gradient(135deg, #0a2463 0%, #1a3a8a 100%);
+          color: white;
+
+          th {
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+
+            &:first-child {
+              border-top-left-radius: 12px;
+            }
+
+            &:last-child {
+              border-top-right-radius: 12px;
+            }
+          }
+        }
+
+        tbody {
+          tr {
+            transition: all 0.3s ease;
+            border-bottom: 1px solid #ecf0f1;
+
+            &:hover {
+              background: #f8f9fa;
+              transform: scale(1.01);
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            }
+
+            &.actif {
+              border-left: 4px solid #27ae60;
+            }
+
+            &.inactif {
+              border-left: 4px solid #95a5a6;
+              opacity: 0.7;
+            }
+
+            &.suspendu {
+              border-left: 4px solid #e74c3c;
+            }
+
+            td {
+              padding: 15px 12px;
+              vertical-align: middle;
+              border-bottom: 1px solid #ecf0f1;
+
+              &.bureau-id {
+                font-weight: 700;
+                color: #006D77;
+                font-size: 0.95rem;
+              }
+
+              &.bureau-nom {
+                .nom-info {
+                  h4 {
+                    margin: 0 0 4px 0;
+                    font-size: 1rem;
+                    font-weight: 600;
+                    color: #2c3e50;
+                  }
+
+                  small {
+                    color: #7f8c8d;
+                    font-size: 0.8rem;
+                  }
+                }
+              }
+
+              &.bureau-ville,
+              &.bureau-responsable {
+                color: #5a6c7d;
+
+                i {
+                  margin-right: 6px;
+                  color: #7f8c8d;
+                  width: 14px;
+                }
+              }
+
+              &.bureau-statut,
+              &.declaration-statut {
+                .badge {
+                  padding: 4px 8px;
+                  border-radius: 4px;
+                  font-size: 0.8rem;
+                  font-weight: 600;
+                  text-transform: uppercase;
+
+                  &.statut-bureau {
+                    &.actif {
+                      background: #d5f4e6;
+                      color: #27ae60;
+                    }
+
+                    &.inactif {
+                      background: #f8f9fa;
+                      color: #95a5a6;
+                    }
+
+                    &.suspendu {
+                      background: #ffeaa7;
+                      color: #e17055;
+                    }
+                  }
+
+                  &.statut-declaration {
+                    &.statut-declaree {
+                      background: #d5f4e6;
+                      color: #27ae60;
+                    }
+
+                    &.statut-non-declaree {
+                      background: #ffeaa7;
+                      color: #f39c12;
+                    }
+
+                    &.statut-echouee {
+                      background: #ffcccb;
+                      color: #e74c3c;
+                    }
+
+                    &.statut-attente {
+                      background: #e3f2fd;
+                      color: #2196f3;
+                    }
+                  }
+                }
+              }
+
+              &.operations-count {
+                text-align: center;
+
+                .count-badge {
+                  background: #e3f2fd;
+                  color: #1976d2;
+                  padding: 6px 12px;
+                  border-radius: 20px;
+                  font-weight: 600;
+                  font-size: 0.85rem;
+                }
+              }
+
+              &.montant-total {
+                text-align: right;
+
+                .montant {
+                  font-weight: 600;
+                  color: #27ae60;
+                  font-size: 0.95rem;
+                }
+              }
+
+              &.actions {
+                text-align: center;
+
+                .btn-details {
+                  background: #0a2463;
+                  color: white;
+                  border: none;
+                  padding: 8px 16px;
+                  border-radius: 6px;
+                  font-size: 0.85rem;
+                  font-weight: 500;
+                  cursor: pointer;
+                  transition: all 0.3s ease;
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 6px;
+
+                  &:hover {
+                    background: #1a3a8a;
+                    transform: translateY(-1px);
+                    box-shadow: 0 2px 8px rgba(10, 36, 99, 0.3);
+                  }
+
+                  i {
+                    font-size: 0.9rem;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    .bureaux-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      gap: 20px;
+
+      .bureau-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border-left: 4px solid #ecf0f1;
+
+        &:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        &.actif {
+          border-left-color: #27ae60;
+        }
+
+        &.inactif {
+          border-left-color: #95a5a6;
+        }
+
+        &.suspendu {
+          border-left-color: #e74c3c;
+        }
+
+        .bureau-header {
+          padding: 20px 20px 15px;
+          border-bottom: 1px solid #ecf0f1;
+
+          h3 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 1.2rem;
+            font-weight: 600;
+          }
+
+          .bureau-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+
+            .badge {
+              padding: 4px 8px;
+              border-radius: 4px;
+              font-size: 0.8rem;
+              font-weight: 600;
+              text-transform: uppercase;
+
+              &.statut-bureau {
+                &.actif {
+                  background: #d5f4e6;
+                  color: #27ae60;
+                }
+
+                &.inactif {
+                  background: #f8f9fa;
+                  color: #95a5a6;
+                }
+
+                &.suspendu {
+                  background: #ffeaa7;
+                  color: #e17055;
+                }
+              }
+
+              &.statut-declaration {
+                &.statut-declaree {
+                  background: #d5f4e6;
+                  color: #27ae60;
+                }
+
+                &.statut-non-declaree {
+                  background: #ffeaa7;
+                  color: #f39c12;
+                }
+
+                &.statut-echouee {
+                  background: #ffcccb;
+                  color: #e74c3c;
+                }
+
+                &.statut-attente {
+                  background: #e3f2fd;
+                  color: #2196f3;
+                }
+              }
+            }
+          }
+        }
+
+        .bureau-info {
+          padding: 15px 20px;
+
+          .info-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #5a6c7d;
+
+            &:last-child {
+              margin-bottom: 0;
+            }
+
+            i {
+              width: 16px;
+              color: #7f8c8d;
+            }
+          }
+        }
+
+        .bureau-actions {
+          padding: 15px 20px;
+          border-top: 1px solid #ecf0f1;
+          background: #f8f9fa;
+
+          .btn-details {
+            background: #006D77;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+
+            &:hover {
+              background: #005a63;
+              transform: translateY(-1px);
+            }
+
+            i {
+              margin-right: 6px;
+            }
+          }
+        }
+      }
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 60px 20px;
+      color: #7f8c8d;
+
+      i {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        opacity: 0.5;
+      }
+
+      h3 {
+        margin: 0 0 10px 0;
+        font-size: 1.5rem;
+      }
+
+      p {
+        margin: 0;
+        font-size: 1rem;
+      }
+    }
+  }
+}
+
+// Responsive
+@media (max-width: 768px) {
+  .central-bank-dashboard {
+    padding: 15px;
+
+    .dashboard-header {
+      flex-direction: column;
+      gap: 15px;
+      text-align: center;
+
+      .header-content h1 {
+        font-size: 1.5rem;
+      }
+    }
+
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .filters-section .filters-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .bureaux-section .bureaux-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+// Styles pour le popup des détails
+.popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  backdrop-filter: blur(2px);
+}
+
+.popup-content {
+  background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 1200px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  animation: popupSlideIn 0.3s ease-out;
+}
+
+@keyframes popupSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 30px;
+  background: linear-gradient(135deg, #0a2463 0%, #1a3a8a 100%);
+  color: white;
+  border-radius: 12px 12px 0 0;
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    i {
+      font-size: 1.3rem;
+    }
+  }
+
+  .btn-close {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.1);
+    }
+
+    i {
+      font-size: 1.2rem;
+    }
+  }
+}
+
+.popup-body {
+  padding: 30px;
+}
+
+.bureau-info-section,
+.operations-stats-section,
+.declarations-history-section,
+.operations-detail-section {
+  margin-bottom: 30px;
+
+  h3 {
+    color: #0a2463;
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 10px;
+
+    i {
+      font-size: 1.2rem;
+    }
+
+    .operations-count {
+      font-size: 0.9rem;
+      color: #666;
+      font-weight: 400;
+      margin-left: auto;
+    }
+  }
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 15px;
+
+  .info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #0a2463;
+
+    label {
+      font-weight: 600;
+      color: #333;
+      margin: 0;
+    }
+
+    span {
+      color: #666;
+      font-weight: 500;
+
+      &.badge {
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+    }
+  }
+}
+
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+
+  .stat-card {
+    background: white;
+    border: 2px solid #f0f0f0;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    transition: all 0.3s ease;
+
+    &:hover {
+      border-color: #0a2463;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(10, 36, 99, 0.1);
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #0a2463;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: #666;
+      font-weight: 500;
+    }
+  }
+}
+
+.operations-table-container,
+.declarations-table-container {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+}
+
+.operations-table,
+.declarations-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  thead {
+    background: #0a2463;
+    color: white;
+
+    th {
+      padding: 15px 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+  }
+
+  tbody {
+    tr {
+      border-bottom: 1px solid #f0f0f0;
+      transition: background-color 0.2s ease;
+
+      &:hover {
+        background: #f8f9fa;
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      td {
+        padding: 12px;
+        font-size: 0.9rem;
+        color: #333;
+
+        .badge {
+          padding: 4px 8px;
+          border-radius: 12px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+
+          &.type-operation {
+            &.achat {
+              background: #d4edda;
+              color: #155724;
+            }
+
+            &.vente {
+              background: #f8d7da;
+              color: #721c24;
+            }
+          }
+
+          &.statut-operation {
+            &.declaree {
+              background: #d1ecf1;
+              color: #0c5460;
+            }
+
+            &.non_declaree {
+              background: #fff3cd;
+              color: #856404;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+.no-operations,
+.no-declarations {
+  text-align: center;
+  padding: 40px 20px;
+  color: #666;
+
+  i {
+    font-size: 3rem;
+    color: #ddd;
+    margin-bottom: 15px;
+  }
+
+  p {
+    font-size: 1.1rem;
+    margin: 0;
+  }
+}
+
+// Styles spécifiques pour le tableau des déclarations
+.declarations-table-container {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+}
+
+.declarations-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  thead {
+    background: #0a2463;
+    color: white;
+
+    th {
+      padding: 15px 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+  }
+
+  tbody {
+    tr {
+      border-bottom: 1px solid #f0f0f0;
+      transition: background-color 0.2s ease;
+
+      &:hover {
+        background: #f8f9fa;
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      // Styles pour les différents statuts de déclaration
+      &.status-row-brouillon {
+        border-left: 4px solid #ffc107;
+      }
+
+      &.status-row-soumise {
+        border-left: 4px solid #17a2b8;
+      }
+
+      &.status-row-validee {
+        border-left: 4px solid #28a745;
+      }
+
+      &.status-row-rejetee {
+        border-left: 4px solid #dc3545;
+      }
+
+      td {
+        padding: 12px;
+        font-size: 0.9rem;
+        color: #333;
+        vertical-align: middle;
+
+        &.periode {
+          font-weight: 600;
+          color: #0a2463;
+        }
+
+        &.text-center {
+          text-align: center;
+        }
+
+        &.montant,
+        &.montant-total {
+          text-align: right;
+          font-family: 'Courier New', monospace;
+        }
+
+        &.montant-total {
+          font-weight: 700;
+          color: #0a2463;
+        }
+
+        &.actions-declaration {
+          text-align: center;
+        }
+
+        .text-muted {
+          color: #6c757d;
+          font-style: italic;
+        }
+
+        .badge {
+          padding: 4px 8px;
+          border-radius: 12px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+
+          &.badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+          }
+
+          &.statut-declaration {
+            &.statut-brouillon {
+              background: #fff3cd;
+              color: #856404;
+            }
+
+            &.statut-soumise {
+              background: #d1ecf1;
+              color: #0c5460;
+            }
+
+            &.statut-validee {
+              background: #d4edda;
+              color: #155724;
+            }
+
+            &.statut-rejetee {
+              background: #f8d7da;
+              color: #721c24;
+            }
+          }
+        }
+
+        .btn-operations {
+          background: #28a745;
+          color: white;
+          border: none;
+          padding: 4px 8px;
+          border-radius: 4px;
+          font-size: 0.75rem;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+
+          &:hover {
+            background: #218838;
+            transform: translateY(-1px);
+          }
+
+          i {
+            font-size: 0.7rem;
+          }
+        }
+      }
+    }
+  }
+}
+
+// Styles pour la section des opérations détaillées
+.operations-detail-section {
+  border-top: 2px solid #0a2463;
+  padding-top: 20px;
+  margin-top: 30px;
+
+  .operations-table {
+    td {
+      &.devise {
+        font-weight: 600;
+        color: #0a2463;
+      }
+
+      &.montant,
+      &.taux {
+        text-align: right;
+        font-family: 'Courier New', monospace;
+      }
+
+      &.montant-tnd {
+        text-align: right;
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+        color: #0a2463;
+      }
+
+      &.client {
+        font-style: italic;
+        color: #666;
+      }
+    }
+  }
+}
