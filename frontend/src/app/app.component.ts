@@ -1,26 +1,37 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FileUploadComponent } from './components/file-upload/file-upload.component';
-import { MonthlyDeclarationsComponent } from './components/monthly-declarations/monthly-declarations.component';
-import { CentralBankDashboardComponent } from './components/central-bank-dashboard/central-bank-dashboard.component';
+import { RouterOutlet } from '@angular/router';
+import { ReactiveFormsModule } from '@angular/forms';
+import { HttpClientModule } from '@angular/common/http';
+import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FileUploadComponent, MonthlyDeclarationsComponent, CentralBankDashboardComponent],
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    ReactiveFormsModule,
+    HttpClientModule
+  ],
+  template: `
+    <div class="app-container">
+      <router-outlet></router-outlet>
+    </div>
+  `,
+  styles: [`
+    .app-container {
+      min-height: 100vh;
+      width: 100%;
+    }
+  `]
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
   title = 'Bridge - Gestion des Opérations de Change';
-  activeTab = 'declarations'; // 'declarations', 'files' ou 'central-bank'
-  sidebarCollapsed = false;
 
-  setActiveTab(tab: string): void {
-    this.activeTab = tab;
-  }
+  constructor(private authService: AuthService) {}
 
-  toggleSidebar(): void {
-    this.sidebarCollapsed = !this.sidebarCollapsed;
+  ngOnInit(): void {
+    // L'AuthService s'initialise automatiquement
   }
 }

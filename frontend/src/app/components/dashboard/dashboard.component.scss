@@ -1,0 +1,373 @@
+// Variables
+$primary-blue: #1e3a8a;
+$secondary-blue: #3b82f6;
+$accent-gold: #f59e0b;
+$success-green: #10b981;
+$error-red: #ef4444;
+$text-dark: #1f2937;
+$text-light: #6b7280;
+$white: #ffffff;
+$gray-50: #f9fafb;
+$gray-100: #f3f4f6;
+$gray-200: #e5e7eb;
+
+.dashboard-container {
+  min-height: 100vh;
+  background: linear-gradient(135deg, $gray-50 0%, $white 100%);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+// Header
+.dashboard-header {
+  background: $white;
+  border-bottom: 1px solid $gray-200;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+
+  .header-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo-section {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .header-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+
+    .app-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: $primary-blue;
+      margin: 0;
+    }
+  }
+
+  .user-section {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .user-info {
+      text-align: right;
+
+      .user-name {
+        display: block;
+        font-weight: 600;
+        color: $text-dark;
+        font-size: 0.875rem;
+      }
+
+      .bureau-name {
+        display: block;
+        color: $text-light;
+        font-size: 0.75rem;
+      }
+    }
+
+    .logout-button {
+      background: $error-red;
+      color: $white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      &:hover {
+        background: darken($error-red, 10%);
+        transform: translateY(-1px);
+      }
+
+      .icon-logout::before { content: "🚪"; }
+    }
+  }
+}
+
+// Main Content
+.dashboard-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.welcome-section {
+  margin-bottom: 2rem;
+
+  h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: $text-dark;
+    margin: 0 0 0.5rem;
+  }
+
+  .welcome-text {
+    color: $text-light;
+    font-size: 1rem;
+    margin: 0;
+  }
+}
+
+// Info Cards
+.info-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.info-card {
+  background: $white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  border: 1px solid $gray-200;
+  transition: all 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  }
+
+  .card-icon {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, $primary-blue, $secondary-blue);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+
+    i {
+      font-size: 1.5rem;
+      color: $white;
+    }
+
+    .icon-user::before { content: "👤"; }
+    .icon-shield::before { content: "🛡️"; }
+    .icon-clock::before { content: "⏰"; }
+  }
+
+  .card-content {
+    h3 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: $text-dark;
+      margin: 0 0 1rem;
+    }
+
+    p {
+      color: $text-light;
+      font-size: 0.875rem;
+      margin: 0.25rem 0;
+    }
+
+    .roles-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+
+      .role-badge {
+        background: $gray-100;
+        color: $text-dark;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+
+        &.admin {
+          background: linear-gradient(135deg, $accent-gold, darken($accent-gold, 10%));
+          color: $white;
+        }
+      }
+    }
+  }
+}
+
+// Admin Section
+.admin-section {
+  background: $white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border: 1px solid $gray-200;
+
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: $text-dark;
+    margin: 0 0 1rem;
+  }
+
+  .admin-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .action-button {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    &.primary {
+      background: $primary-blue;
+      color: $white;
+
+      &:hover {
+        background: darken($primary-blue, 10%);
+      }
+    }
+
+    &.secondary {
+      background: $success-green;
+      color: $white;
+
+      &:hover {
+        background: darken($success-green, 10%);
+      }
+    }
+
+    &.tertiary {
+      background: $gray-100;
+      color: $text-dark;
+
+      &:hover {
+        background: $gray-200;
+      }
+    }
+
+    .icon-plus::before { content: "➕"; }
+    .icon-user-plus::before { content: "👥"; }
+    .icon-list::before { content: "📋"; }
+  }
+}
+
+// Quick Actions
+.quick-actions {
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: $text-dark;
+    margin: 0 0 1rem;
+  }
+
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+
+  .quick-action-card {
+    background: $white;
+    border: 1px solid $gray-200;
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+      border-color: $secondary-blue;
+    }
+
+    i {
+      font-size: 2rem;
+      color: $secondary-blue;
+    }
+
+    span {
+      font-weight: 500;
+      color: $text-dark;
+    }
+
+    .icon-exchange::before { content: "💱"; }
+    .icon-document::before { content: "📄"; }
+    .icon-chart::before { content: "📊"; }
+    .icon-settings::before { content: "⚙️"; }
+  }
+}
+
+// Loading State
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 1rem;
+
+  .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid $gray-200;
+    border-top: 4px solid $secondary-blue;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  p {
+    color: $text-light;
+    font-size: 1rem;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Responsive
+@media (max-width: 768px) {
+  .dashboard-main {
+    padding: 1rem;
+  }
+
+  .header-content {
+    padding: 1rem;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .user-section {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .admin-actions {
+    flex-direction: column;
+  }
+
+  .actions-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}

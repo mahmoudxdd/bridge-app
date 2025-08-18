@@ -1,8 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { BureauChange, DeclarationMensuelle, Operation } from '../../models/operation.model';
 import { OperationService } from '../../services/operation.service';
+import { AuthService, User } from '../../services/auth.service';
 
 interface StatistiquesBCT {
   totalBureaux: number;
@@ -27,7 +29,10 @@ interface FiltresBCT {
   styleUrls: ['./central-bank-dashboard.component.scss']
 })
 export class CentralBankDashboardComponent implements OnInit {
-  
+
+  // Utilisateur connecté
+  currentUser: User | null = null;
+
   // Données
   bureauxChange: BureauChange[] = [];
   bureauxFiltres: BureauChange[] = [];
@@ -78,12 +83,36 @@ export class CentralBankDashboardComponent implements OnInit {
   declarationsBureau: DeclarationMensuelle[] = [];
   declarationSelectionnee: DeclarationMensuelle | null = null;
 
-  constructor(private operationService: OperationService) {
+  constructor(
+    private operationService: OperationService,
+    private authService: AuthService,
+    private router: Router
+  ) {
   }
 
   ngOnInit(): void {
+    // Récupérer l'utilisateur connecté
+    this.authService.currentUser$.subscribe(user => {
+      this.currentUser = user;
+    });
+
     this.loadBureauxChange();
     this.loadDeclarations();
+  }
+
+  // Méthode pour se déconnecter
+  logout(): void {
+    this.authService.logout();
+  }
+
+  // Méthode pour obtenir le nom d'affichage de l'utilisateur
+  get userDisplayName(): string {
+    return this.currentUser?.fullName || this.currentUser?.username || 'Utilisateur';
+  }
+
+  // Méthode pour obtenir le nom du bureau
+  get bureauName(): string {
+    return this.currentUser?.bureau?.name || 'Bureau non défini';
   }
 
   loadBureauxChange(): void {

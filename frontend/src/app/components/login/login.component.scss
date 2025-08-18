@@ -1,0 +1,461 @@
+// Variables de couleurs bancaires
+$primary-blue: #1e3a8a;
+$secondary-blue: #3b82f6;
+$accent-gold: #f59e0b;
+$dark-blue: #1e293b;
+$light-blue: #eff6ff;
+$success-green: #10b981;
+$error-red: #ef4444;
+$warning-orange: #f97316;
+$text-dark: #1f2937;
+$text-light: #6b7280;
+$white: #ffffff;
+$gray-50: #f9fafb;
+$gray-100: #f3f4f6;
+$gray-200: #e5e7eb;
+
+// Mixins
+@mixin glass-effect {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+@mixin button-hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+
+@mixin fade-in($delay: 0s) {
+  animation: fadeInUp 0.6s ease-out $delay both;
+}
+
+// Animations
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+// Styles principaux
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.login-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+
+  .gradient-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, $primary-blue 0%, $secondary-blue 50%, $accent-gold 100%);
+  }
+
+  .pattern-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+      radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 75% 75%, rgba(255, 255, 255, 0.05) 0%, transparent 50%);
+    background-size: 100px 100px;
+  }
+}
+
+.login-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 450px;
+  padding: 2rem;
+  @include fade-in();
+}
+
+// Header avec logo
+.login-header {
+  text-align: center;
+  margin-bottom: 2rem;
+  @include fade-in(0.1s);
+
+  .logo-container {
+    margin-bottom: 1rem;
+
+    .logo {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  .main-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: $white;
+    margin: 0.5rem 0;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  .subtitle {
+    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.9);
+    margin: 0.5rem 0 1rem;
+    font-weight: 400;
+  }
+
+  .bct-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 25px;
+    padding: 0.5rem 1rem;
+    backdrop-filter: blur(10px);
+
+    .bct-text {
+      color: $white;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+  }
+}
+
+// Formulaire
+.login-form-container {
+  @include glass-effect;
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+  @include fade-in(0.2s);
+
+  .form-header {
+    text-align: center;
+    margin-bottom: 2rem;
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: $text-dark;
+      margin: 0 0 0.5rem;
+    }
+
+    p {
+      color: $text-light;
+      font-size: 0.875rem;
+      margin: 0;
+    }
+  }
+}
+
+.login-form {
+  .error-message {
+    background: rgba($error-red, 0.1);
+    border: 1px solid rgba($error-red, 0.2);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: $error-red;
+    font-size: 0.875rem;
+
+    .icon-alert::before {
+      content: "⚠️";
+    }
+  }
+
+  .form-group {
+    margin-bottom: 1.5rem;
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 500;
+      color: $text-dark;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+
+      .icon-user::before { content: "👤"; }
+      .icon-lock::before { content: "🔒"; }
+    }
+
+    .input-container {
+      .form-input {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid $gray-200;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: $white;
+
+        &:focus {
+          outline: none;
+          border-color: $secondary-blue;
+          box-shadow: 0 0 0 3px rgba($secondary-blue, 0.1);
+        }
+
+        &.error {
+          border-color: $error-red;
+          box-shadow: 0 0 0 3px rgba($error-red, 0.1);
+        }
+
+        &::placeholder {
+          color: $text-light;
+        }
+      }
+
+      .password-input-wrapper {
+        position: relative;
+
+        .password-toggle {
+          position: absolute;
+          right: 0.75rem;
+          top: 50%;
+          transform: translateY(-50%);
+          background: none;
+          border: none;
+          color: $text-light;
+          cursor: pointer;
+          padding: 0.25rem;
+          border-radius: 4px;
+          transition: color 0.2s ease;
+
+          &:hover {
+            color: $text-dark;
+          }
+
+          .icon-eye::before { content: "👁️"; }
+          .icon-eye-off::before { content: "🙈"; }
+        }
+      }
+
+      .field-error {
+        color: $error-red;
+        font-size: 0.75rem;
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+      }
+    }
+
+    // Checkbox "Se souvenir de moi"
+    .remember-me-group {
+      margin-bottom: 1.5rem;
+
+      .remember-me-label {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        cursor: pointer;
+        font-size: 0.875rem;
+        color: $text-dark;
+        margin-bottom: 0.25rem;
+
+        .remember-me-checkbox {
+          display: none;
+
+          &:checked + .checkmark {
+            background: linear-gradient(135deg, $primary-blue, $secondary-blue);
+            border-color: $secondary-blue;
+
+            &::after {
+              display: block;
+            }
+          }
+        }
+
+        .checkmark {
+          width: 18px;
+          height: 18px;
+          border: 2px solid $gray-200;
+          border-radius: 4px;
+          background: $white;
+          position: relative;
+          transition: all 0.3s ease;
+
+          &::after {
+            content: "";
+            position: absolute;
+            display: none;
+            left: 5px;
+            top: 2px;
+            width: 4px;
+            height: 8px;
+            border: solid $white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+          }
+
+          &:hover {
+            border-color: $secondary-blue;
+          }
+        }
+
+        .remember-me-text {
+          font-weight: 500;
+          user-select: none;
+        }
+      }
+
+      .remember-me-hint {
+        color: $text-light;
+        font-size: 0.75rem;
+        margin-left: 2.5rem;
+        font-style: italic;
+      }
+    }
+  }
+
+  .login-button {
+    width: 100%;
+    background: linear-gradient(135deg, $primary-blue 0%, $secondary-blue 100%);
+    color: $white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.875rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+
+    &:hover:not(:disabled) {
+      @include button-hover;
+    }
+
+    &:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    &.loading {
+      .icon-spinner {
+        animation: spin 1s linear infinite;
+      }
+    }
+
+    .button-content,
+    .button-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .icon-login::before { content: "🔐"; }
+    .icon-spinner::before { content: "⟳"; }
+  }
+}
+
+// Informations de sécurité
+.security-info {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid $gray-200;
+
+  .security-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: $text-light;
+    font-size: 0.75rem;
+    margin-bottom: 0.5rem;
+
+    .icon-shield::before { content: "🛡️"; }
+    .icon-lock-secure::before { content: "🔐"; }
+  }
+}
+
+// Footer
+.login-footer {
+  text-align: center;
+  margin-top: 2rem;
+  @include fade-in(0.3s);
+
+  .footer-text {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.75rem;
+    margin: 0 0 0.5rem;
+  }
+
+  .footer-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+
+    .footer-link {
+      color: rgba(255, 255, 255, 0.9);
+      text-decoration: none;
+      font-size: 0.75rem;
+      transition: color 0.2s ease;
+
+      &:hover {
+        color: $white;
+        text-decoration: underline;
+      }
+    }
+
+    .separator {
+      color: rgba(255, 255, 255, 0.5);
+    }
+  }
+}
+
+// Responsive
+@media (max-width: 768px) {
+  .login-content {
+    padding: 1rem;
+    max-width: 100%;
+  }
+
+  .login-form-container {
+    padding: 1.5rem;
+  }
+
+  .login-header {
+    .main-title {
+      font-size: 2rem;
+    }
+  }
+}

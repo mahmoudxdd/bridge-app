@@ -1,0 +1,126 @@
+<div class="dashboard-container" *ngIf="!loading">
+  <!-- Header -->
+  <header class="dashboard-header">
+    <div class="header-content">
+      <div class="logo-section">
+        <img src="assets/bridge-logo.png" alt="Bridge Logo" class="header-logo" />
+        <h1 class="app-title">Bridge</h1>
+      </div>
+      
+      <div class="user-section">
+        <div class="user-info">
+          <span class="user-name">{{ userDisplayName }}</span>
+          <span class="bureau-name">{{ bureauName }}</span>
+        </div>
+        <button class="logout-button" (click)="logout()">
+          <i class="icon-logout"></i>
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="dashboard-main">
+    <div class="welcome-section">
+      <h2>Bienvenue, {{ userDisplayName }}</h2>
+      <p class="welcome-text">
+        Vous êtes connecté au système Bridge de gestion des opérations de change.
+      </p>
+    </div>
+
+    <!-- User Info Cards -->
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="card-icon">
+          <i class="icon-user"></i>
+        </div>
+        <div class="card-content">
+          <h3>Profil Utilisateur</h3>
+          <p><strong>Email:</strong> {{ currentUser?.email }}</p>
+          <p><strong>Bureau:</strong> {{ bureauName }}</p>
+          <p><strong>Code Bureau:</strong> {{ currentUser?.bureau?.code }}</p>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="card-icon">
+          <i class="icon-shield"></i>
+        </div>
+        <div class="card-content">
+          <h3>Rôles et Permissions</h3>
+          <div class="roles-list">
+            <span 
+              *ngFor="let role of userRoles" 
+              class="role-badge"
+              [class.admin]="role.includes('ADMIN')"
+            >
+              {{ role }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="card-icon">
+          <i class="icon-clock"></i>
+        </div>
+        <div class="card-content">
+          <h3>Session</h3>
+          <p><strong>Type:</strong> {{ rememberMe ? 'Session permanente' : 'Session temporaire' }}</p>
+          <p><strong>Durée:</strong> {{ rememberMe ? 'Jusqu\'à déconnexion manuelle' : '2 heures' }}</p>
+          <p><strong>Se souvenir de moi:</strong> {{ rememberMe ? 'Activé' : 'Désactivé' }}</p>
+          <p><strong>Dernière connexion:</strong> {{ currentUser?.lastLoginAt || 'Première connexion' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Actions (if applicable) -->
+    <div *ngIf="isCentralBankAdmin()" class="admin-section">
+      <h3>Actions Administrateur</h3>
+      <div class="admin-actions">
+        <button class="action-button primary" (click)="navigateToCreateBureau()">
+          <i class="icon-plus"></i>
+          Créer un Bureau
+        </button>
+        <button class="action-button secondary" (click)="navigateToCreateUser()">
+          <i class="icon-user-plus"></i>
+          Créer un Utilisateur
+        </button>
+        <button class="action-button tertiary" (click)="navigateToBureauxList()">
+          <i class="icon-list"></i>
+          Gérer les Bureaux
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <h3>Actions Rapides</h3>
+      <div class="actions-grid">
+        <button class="quick-action-card">
+          <i class="icon-exchange"></i>
+          <span>Opérations de Change</span>
+        </button>
+        <button class="quick-action-card">
+          <i class="icon-document"></i>
+          <span>Déclarations</span>
+        </button>
+        <button class="quick-action-card">
+          <i class="icon-chart"></i>
+          <span>Rapports</span>
+        </button>
+        <button class="quick-action-card">
+          <i class="icon-settings"></i>
+          <span>Paramètres</span>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Loading State -->
+<div *ngIf="loading" class="loading-container">
+  <div class="loading-spinner"></div>
+  <p>Chargement du tableau de bord...</p>
+</div>

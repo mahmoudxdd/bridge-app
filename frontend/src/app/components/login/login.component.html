@@ -1,0 +1,134 @@
+<div class="login-container">
+  <!-- Background avec gradient bancaire -->
+  <div class="login-background">
+    <div class="gradient-overlay"></div>
+    <div class="pattern-overlay"></div>
+  </div>
+
+  <!-- Contenu principal -->
+  <div class="login-content">
+    <!-- Logo et titre -->
+    <div class="login-header">
+      <div class="logo-container">
+        <img src="assets/bridge-logo.png" alt="Bridge Logo" class="logo" />
+      </div>
+      <h1 class="main-title">Bridge</h1>
+      <p class="subtitle">Système de Gestion des Opérations de Change</p>
+      <div class="bct-badge">
+        <span class="bct-text">Banque Centrale de Tunisie</span>
+      </div>
+    </div>
+
+    <!-- Formulaire de connexion -->
+    <div class="login-form-container">
+      <div class="form-header">
+        <h2>Connexion Sécurisée</h2>
+        <p>Accédez à votre espace professionnel</p>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+        <!-- Message d'erreur global -->
+        <div *ngIf="error" class="error-message">
+          <i class="icon-alert"></i>
+          <span>{{ error }}</span>
+        </div>
+
+        <!-- Champ nom d'utilisateur -->
+        <div class="form-group">
+          <label for="username" class="form-label">
+            <i class="icon-user"></i>
+            Nom d'utilisateur
+          </label>
+          <div class="input-container">
+            <input
+              type="text"
+              id="username"
+              formControlName="username"
+              class="form-input"
+              [class.error]="isFieldInvalid('username')"
+              placeholder="Entrez votre nom d'utilisateur"
+              autocomplete="username"
+            />
+            <div *ngIf="isFieldInvalid('username')" class="field-error">
+              {{ getFieldError('username') }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Champ mot de passe -->
+        <div class="form-group">
+          <label for="password" class="form-label">
+            <i class="icon-lock"></i>
+            Mot de passe
+          </label>
+          <div class="input-container">
+            <div class="password-input-wrapper">
+              <input
+                [type]="showPassword ? 'text' : 'password'"
+                id="password"
+                formControlName="password"
+                class="form-input"
+                [class.error]="isFieldInvalid('password')"
+                placeholder="Entrez votre mot de passe"
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              >
+                <i [class]="showPassword ? 'icon-eye-off' : 'icon-eye'"></i>
+              </button>
+            </div>
+            <div *ngIf="isFieldInvalid('password')" class="field-error">
+              {{ getFieldError('password') }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Checkbox Se souvenir de moi -->
+        <div class="form-group remember-me-group">
+          <label class="remember-me-label">
+            <input
+              type="checkbox"
+              formControlName="rememberMe"
+              class="remember-me-checkbox"
+            />
+            <span class="checkmark"></span>
+            <span class="remember-me-text">Se souvenir de moi</span>
+          </label>
+        </div>
+
+        <!-- Bouton de connexion -->
+        <button
+          type="submit"
+          class="login-button"
+          [disabled]="loading"
+          [class.loading]="loading"
+        >
+          <span *ngIf="!loading" class="button-content">
+            <i class="icon-login"></i>
+            Se connecter
+          </span>
+          <span *ngIf="loading" class="button-loading">
+            <i class="icon-spinner"></i>
+            Connexion en cours...
+          </span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Footer -->
+    <div class="login-footer">
+      <p class="footer-text">
+        © 2025 Bridge - Système conforme aux réglementations BCT
+      </p>
+      <div class="footer-links">
+        <a href="#" class="footer-link">Aide</a>
+        <span class="separator">|</span>
+        <a href="#" class="footer-link">Contact</a>
+      </div>
+    </div>
+  </div>
+</div>

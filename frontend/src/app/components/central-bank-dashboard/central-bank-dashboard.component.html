@@ -1,5 +1,26 @@
 <div class="central-bank-dashboard">
-  <!-- En-tête -->
+  <!-- Header avec informations utilisateur -->
+  <header class="app-header">
+    <div class="header-content">
+      <div class="logo-section">
+        <img src="assets/bridge-logo.png" alt="Bridge Logo" class="header-logo" />
+        <h1 class="app-title">Bridge</h1>
+      </div>
+
+      <div class="user-section">
+        <div class="user-info">
+          <span class="user-name">{{ userDisplayName }}</span>
+          <span class="bureau-name">{{ bureauName }}</span>
+        </div>
+        <button class="logout-button" (click)="logout()">
+          <i class="icon-logout"></i>
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- En-tête du dashboard -->
   <div class="dashboard-header">
     <div class="header-content">
       <h1>
