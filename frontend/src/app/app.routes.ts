@@ -54,6 +54,13 @@ export const routes: Routes = [
           .then(m => m.ValidationErrorsComponent)
       },
 
+      // Page de test de validation de fichiers BCT
+      {
+        path: 'file-validation-test',
+        loadComponent: () => import('./components/file-validation-test/file-validation-test.component')
+          .then(m => m.FileValidationTestComponent)
+      },
+
       // Upload de Fichiers
       {
         path: 'file-upload',

@@ -11,9 +11,9 @@
           <i class="fas fa-arrow-left"></i>
           Retour aux Déclarations
         </button>
-        <button class="btn btn-primary" (click)="exporterErreurs()" *ngIf="errorDetails">
+        <button class="btn btn-primary" (click)="exportDetailedErrorReport()" *ngIf="errorDetails">
           <i class="fas fa-download"></i>
-          Exporter les Erreurs
+          Exporter Rapport Détaillé
         </button>
       </div>
     </div>
@@ -82,10 +82,10 @@
 
     <!-- Error List -->
     <div class="error-list">
-      <h2>Détail des Erreurs</h2>
+      <h2>Détail des Erreurs ({{ errorDetails.errors.length }})</h2>
       <div class="errors-container">
-        <div 
-          *ngFor="let error of errorDetails.errors; let i = index" 
+        <div
+          *ngFor="let error of errorDetails.errors; let i = index"
           class="error-item"
           [ngClass]="getSeverityClass(error.severity)"
         >
@@ -94,8 +94,8 @@
               <i [class]="getSeverityIcon(error.severity)"></i>
             </div>
             <div class="error-title">
-              <span class="error-number">#{{ i + 1 }}</span>
-              <span class="error-code" *ngIf="error.code">{{ error.code }}</span>
+              <span class="error-number">Erreur #{{ i + 1 }}</span>
+              <span class="error-location" *ngIf="getErrorLocation(error)">{{ getErrorLocation(error) }}</span>
             </div>
             <div class="error-severity">
               <span class="severity-badge" [ngClass]="getSeverityClass(error.severity)">
@@ -103,13 +103,40 @@
               </span>
             </div>
           </div>
-          
+
           <div class="error-content">
             <div class="error-message">
               {{ error.message }}
             </div>
-            <div class="error-field" *ngIf="error.field">
-              <strong>Champ concerné:</strong> {{ error.field }}
+
+            <div class="error-details">
+              <div class="error-detail-row" *ngIf="error.field">
+                <span class="detail-label">Champ concerné:</span>
+                <span class="detail-value field-path">{{ getFieldDisplayName(error.field) }}</span>
+              </div>
+
+              <div class="error-detail-row" *ngIf="error.operation_index !== undefined">
+                <span class="detail-label">Opération:</span>
+                <span class="detail-value">{{ error.operation_index + 1 }}</span>
+              </div>
+
+              <div class="error-detail-row" *ngIf="error.line_number">
+                <span class="detail-label">Ligne approximative:</span>
+                <span class="detail-value">{{ error.line_number }}</span>
+              </div>
+
+              <div class="error-detail-row" *ngIf="error.code">
+                <span class="detail-label">Code d'erreur:</span>
+                <span class="detail-value error-code">{{ error.code }}</span>
+              </div>
+            </div>
+
+            <div class="error-suggestion" *ngIf="error.suggested_fix">
+              <div class="suggestion-header">
+                <i class="fas fa-lightbulb"></i>
+                <span class="suggestion-title">Suggestion de correction</span>
+              </div>
+              <div class="suggestion-content">{{ error.suggested_fix }}</div>
             </div>
           </div>
         </div>

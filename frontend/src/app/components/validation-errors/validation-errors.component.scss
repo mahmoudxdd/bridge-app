@@ -206,29 +206,36 @@
     .error-list {
       .errors-container {
         .error-item {
-          border: 1px solid #dee2e6;
-          border-radius: 6px;
-          margin-bottom: 15px;
-          overflow: hidden;
+          background: #f8f9fa;
+          border-radius: 12px;
+          padding: 20px;
+          margin-bottom: 20px;
+          border-left: 4px solid #dc3545;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          transition: all 0.3s ease;
+
+          &:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+          }
 
           &.error-severity {
-            border-left: 4px solid #dc3545;
+            border-left-color: #dc3545;
           }
 
           &.warning-severity {
-            border-left: 4px solid #ffc107;
+            border-left-color: #ffc107;
           }
 
           .error-header {
-            background: #f8f9fa;
-            padding: 12px 15px;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            margin-bottom: 15px;
 
             .error-icon {
               i {
-                font-size: 18px;
+                font-size: 24px;
 
                 &.fa-times-circle {
                   color: #dc3545;
@@ -243,19 +250,24 @@
             .error-title {
               flex: 1;
               margin-left: 15px;
+              display: flex;
+              flex-direction: column;
+              gap: 5px;
 
               .error-number {
-                font-weight: bold;
-                color: #495057;
-                margin-right: 10px;
+                font-weight: 700;
+                color: #2c3e50;
+                font-size: 16px;
               }
 
-              .error-code {
+              .error-location {
+                font-size: 14px;
+                color: #6c757d;
                 background: #e9ecef;
                 padding: 2px 8px;
                 border-radius: 12px;
-                font-size: 12px;
-                color: #495057;
+                display: inline-block;
+                width: fit-content;
               }
             }
 
@@ -281,20 +293,86 @@
           }
 
           .error-content {
-            padding: 15px;
-
             .error-message {
+              font-weight: 600;
               color: #2c3e50;
-              margin-bottom: 10px;
-              line-height: 1.5;
+              margin-bottom: 15px;
+              font-size: 16px;
+              line-height: 1.4;
             }
 
-            .error-field {
-              font-size: 14px;
-              color: #6c757d;
+            .error-details {
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              margin-bottom: 15px;
 
-              strong {
-                color: #495057;
+              .error-detail-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+
+                .detail-label {
+                  font-weight: 600;
+                  color: #495057;
+                  min-width: 140px;
+                  font-size: 14px;
+                }
+
+                .detail-value {
+                  color: #2c3e50;
+                  font-size: 14px;
+
+                  &.field-path {
+                    font-family: monospace;
+                    background: #e3f2fd;
+                    padding: 4px 8px;
+                    border-radius: 4px;
+                    color: #1976d2;
+                  }
+
+                  &.error-code {
+                    font-family: monospace;
+                    background: #ffebee;
+                    padding: 4px 8px;
+                    border-radius: 4px;
+                    color: #d32f2f;
+                    font-weight: 600;
+                  }
+                }
+              }
+            }
+
+            .error-suggestion {
+              margin-top: 15px;
+              padding: 15px;
+              background: #e8f5e8;
+              border-radius: 8px;
+              border-left: 3px solid #4caf50;
+
+              .suggestion-header {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 8px;
+
+                i {
+                  color: #4caf50;
+                  font-size: 16px;
+                }
+
+                .suggestion-title {
+                  font-weight: 600;
+                  color: #2e7d32;
+                  font-size: 14px;
+                }
+              }
+
+              .suggestion-content {
+                color: #2e7d32;
+                font-size: 14px;
+                line-height: 1.4;
+                margin-left: 24px;
               }
             }
           }

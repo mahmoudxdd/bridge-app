@@ -63,8 +63,20 @@ class CrossValidator
         // Calculer la somme des contre-valeurs des détails
         $actualTotal = 0;
         foreach ($details as $detail) {
-            $counterValue = (float)($detail['counter_value_dinars'] ?? 0);
-            $actualTotal += $counterValue;
+            // Essayer les deux formats possibles
+            $counterValue = $detail['counter_value_dinars'] ?? $detail['dinar_counter_value'] ?? '0';
+
+            // Nettoyer et convertir la valeur (format BCT: 00000005500.000)
+            $cleanValue = str_replace([' ', 'TND', ','], '', $counterValue);
+
+            // Si c'est au format BCT avec des zéros de padding, convertir correctement
+            if (preg_match('/^0*(\d+)\.(\d{3})$/', $cleanValue, $matches)) {
+                $integerPart = (int) $matches[1];
+                $decimalPart = (int) $matches[2];
+                $actualTotal += $integerPart + ($decimalPart / 1000);
+            } else {
+                $actualTotal += (float) $cleanValue;
+            }
         }
 
         // Tolérance de 0.01 TND pour les arrondis

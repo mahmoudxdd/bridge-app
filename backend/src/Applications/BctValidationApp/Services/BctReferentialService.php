@@ -52,6 +52,7 @@ class BctReferentialService
 
     // Bureaux de change autorisés (simulé - en réalité depuis base BCT)
     private const AUTHORIZED_OFFICES = [
+        '0001' => 'Bureau de Change Test Principal',
         '1234' => 'Bureau de Change Central Tunis',
         '5678' => 'Bureau de Change Aéroport',
         '9012' => 'Bureau de Change Sousse',

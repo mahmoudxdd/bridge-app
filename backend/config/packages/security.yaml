@@ -37,6 +37,8 @@ security:
         - { path: ^/api/auth/login, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/register, roles: ROLE_CENTRAL_BANK_ADMIN }
         - { path: ^/api/monthly-declarations/test, roles: PUBLIC_ACCESS }
+        - { path: ^/api/bct/test-simple, roles: PUBLIC_ACCESS }
+        - { path: ^/api/bct/test-validate, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: ROLE_USER }
 
 when@test:

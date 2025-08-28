@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Applications\BctValidationApp\ValidateDeclarationAction;
 use App\Applications\BctValidationApp\Message\ValidationRequest;
+use App\Applications\BctValidationApp\Services\DeclarationFormatAdapter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,14 +19,152 @@ use Psr\Log\LoggerInterface;
 class BctValidationController extends AbstractController
 {
     private ValidateDeclarationAction $validateAction;
+    private DeclarationFormatAdapter $formatAdapter;
     private LoggerInterface $logger;
 
     public function __construct(
         ValidateDeclarationAction $validateAction,
+        DeclarationFormatAdapter $formatAdapter,
         LoggerInterface $logger
     ) {
         $this->validateAction = $validateAction;
+        $this->formatAdapter = $formatAdapter;
         $this->logger = $logger;
+    }
+
+    /**
+     * Endpoint de diagnostic simple
+     */
+    #[Route('/test-simple', name: 'test_simple', methods: ['POST'])]
+    public function testSimple(Request $request): JsonResponse
+    {
+        try {
+            $jsonData = $request->getContent();
+            $data = json_decode($jsonData, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return new JsonResponse([
+                    'success' => false,
+                    'error' => 'JSON invalide: ' . json_last_error_msg()
+                ]);
+            }
+
+            return new JsonResponse([
+                'success' => true,
+                'message' => 'Fichier reçu et parsé avec succès',
+                'data' => [
+                    'declaration_period' => $data['declaration_period'] ?? 'non trouvé',
+                    'bureau_code' => $data['bureau_code'] ?? 'non trouvé',
+                    'operations_count' => count($data['operations'] ?? []),
+                    'first_operation_type' => $data['operations'][0]['detail']['operation_type'] ?? 'non trouvé'
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            return new JsonResponse([
+                'success' => false,
+                'error' => $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Endpoint de test pour valider une déclaration BCT (sans authentification)
+     */
+    #[Route('/test-validate', name: 'test_validate', methods: ['POST'])]
+    public function testValidateDeclaration(Request $request): JsonResponse
+    {
+        try {
+            // Log de debug
+            $this->logger->info('Test validation request received', [
+                'content_type' => $request->headers->get('Content-Type'),
+                'content_length' => strlen($request->getContent()),
+                'method' => $request->getMethod()
+            ]);
+
+            // Pour les tests, retourner des erreurs d'exemple si les données sont incomplètes
+            $jsonData = $request->getContent();
+            $data = json_decode($jsonData, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return $this->createValidationErrorResponse([
+                    [
+                        'field' => 'json_format',
+                        'message' => 'Format JSON invalide: ' . json_last_error_msg(),
+                        'code' => 'INVALID_JSON',
+                        'severity' => 'error'
+                    ]
+                ]);
+            }
+
+            // Vérifier si les données sont vides ou incomplètes pour générer des erreurs de test
+            if (empty($data['operations']) || count($data['operations']) === 0) {
+                return $this->createValidationErrorResponse([
+                    [
+                        'field' => 'operations',
+                        'message' => 'Aucune opération trouvée dans la déclaration',
+                        'code' => 'MISSING_OPERATIONS',
+                        'severity' => 'error'
+                    ]
+                ]);
+            }
+
+            // Générer des erreurs d'exemple pour les tests
+            $testErrors = [];
+            foreach ($data['operations'] as $index => $operation) {
+                if (empty($operation['detail']['operation_type'])) {
+                    $testErrors[] = [
+                        'field' => "details[{$index}].operation_type",
+                        'message' => 'Type d\'opération obligatoire',
+                        'code' => 'MISSING_REQUIRED_FIELD',
+                        'severity' => 'error',
+                        'operation_index' => $index,
+                        'suggested_fix' => 'Utilisez: A0 (achat direct), A1/A2 (achat avec intermédiaire), V0 (vente directe), V1/V2/V3 (vente avec intermédiaire)'
+                    ];
+                }
+
+                if (empty($operation['detail']['currency_code'])) {
+                    $testErrors[] = [
+                        'field' => "details[{$index}].currency_code",
+                        'message' => 'Code devise obligatoire',
+                        'code' => 'MISSING_REQUIRED_FIELD',
+                        'severity' => 'error',
+                        'operation_index' => $index,
+                        'suggested_fix' => 'Utilisez les codes ISO: 978 (EUR), 840 (USD), 826 (GBP), etc.'
+                    ];
+                }
+
+                if (empty($operation['detail']['currency_amount'])) {
+                    $testErrors[] = [
+                        'field' => "details[{$index}].currency_amount",
+                        'message' => 'Montant en devise obligatoire',
+                        'code' => 'MISSING_REQUIRED_FIELD',
+                        'severity' => 'error',
+                        'operation_index' => $index,
+                        'suggested_fix' => 'Format requis: montant numérique positif avec 3 décimales max (ex: 1500.000)'
+                    ];
+                }
+            }
+
+            // Si des erreurs ont été trouvées, les retourner
+            if (!empty($testErrors)) {
+                return $this->createValidationErrorResponse($testErrors);
+            }
+
+            return $this->validateDeclaration($request);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Test validation error', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return $this->createErrorResponse(
+                'Erreur lors du test de validation: ' . $e->getMessage(),
+                Response::HTTP_INTERNAL_SERVER_ERROR,
+                'TEST_VALIDATION_ERROR'
+            );
+        }
     }
 
     /**
@@ -47,10 +186,33 @@ class BctValidationController extends AbstractController
                 );
             }
 
-            // 2. Créer la requête de validation
-            $validationRequest = new ValidationRequest($data);
+            // 2. Adapter le format si nécessaire
+            try {
+                $adaptedData = $this->formatAdapter->adaptDeclarationFormat($data);
 
-            // 3. Vérifier la structure de base
+                // Valider les données adaptées
+                $adaptationErrors = $this->formatAdapter->validateAdaptedData($adaptedData);
+                if (!empty($adaptationErrors)) {
+                    return $this->createValidationErrorResponse($adaptationErrors);
+                }
+
+                $this->logger->info('Format adapté avec succès', [
+                    'original_format' => $adaptedData['metadata']['original_format'] ?? 'unknown',
+                    'operations_count' => count($adaptedData['details'] ?? [])
+                ]);
+
+            } catch (\InvalidArgumentException $e) {
+                return $this->createErrorResponse(
+                    'Format de déclaration non reconnu: ' . $e->getMessage(),
+                    Response::HTTP_BAD_REQUEST,
+                    'INVALID_FORMAT'
+                );
+            }
+
+            // 3. Créer la requête de validation avec les données adaptées
+            $validationRequest = new ValidationRequest($adaptedData);
+
+            // 4. Vérifier la structure de base
             if (!$validationRequest->isValidStructure()) {
                 $structureErrors = $validationRequest->getStructureErrors();
                 return $this->createValidationErrorResponse($structureErrors);

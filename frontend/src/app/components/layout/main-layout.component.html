@@ -33,15 +33,6 @@
         <span [class.hidden]="sidebarCollapsed">Banque Centrale</span>
       </button>
 
-      <!-- Déclarations Mensuelles -->
-      <button
-        class="nav-link"
-        [class.active]="isRouteActive('/monthly-declarations')"
-        (click)="navigateTo('/monthly-declarations')">
-        <i class="icon-calendar"></i>
-        <span [class.hidden]="sidebarCollapsed">Déclarations Mensuelles</span>
-      </button>
-
       <!-- Déclarations API -->
       <button
         class="nav-link"
@@ -60,13 +51,13 @@
         <span [class.hidden]="sidebarCollapsed">Déclarations Manuelles</span>
       </button>
 
-      <!-- Validation de Fichiers BCT -->
+      <!-- Test de Validation BCT -->
       <button
         class="nav-link"
-        [class.active]="isRouteActive('/file-validation')"
-        (click)="navigateTo('/file-validation')">
-        <i class="fas fa-shield-check"></i>
-        <span [class.hidden]="sidebarCollapsed">Validation BCT</span>
+        [class.active]="isRouteActive('/file-validation-test')"
+        (click)="navigateTo('/file-validation-test')">
+        <i class="fas fa-file-check"></i>
+        <span [class.hidden]="sidebarCollapsed">Test Validation BCT</span>
       </button>
 
       <!-- Liste des Opérations -->

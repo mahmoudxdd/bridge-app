@@ -56,13 +56,18 @@ class ValidationResponse
      */
     public function toArray(): array
     {
+        // Déduplication des erreurs avant de retourner
+        $uniqueErrors = $this->deduplicateErrors($this->errors);
+
         return [
-            'is_valid' => $this->isValid,
-            'errors' => $this->errors,
+            'is_valid' => empty($uniqueErrors),
+            'errors' => $uniqueErrors,
             'warnings' => $this->warnings,
-            'summary' => $this->summary,
+            'summary' => array_merge($this->summary, [
+                'total_errors' => count($uniqueErrors)
+            ]),
             'timestamp' => $this->timestamp,
-            'error_count' => count($this->errors),
+            'error_count' => count($uniqueErrors),
             'warning_count' => count($this->warnings)
         ];
     }
@@ -106,5 +111,24 @@ class ValidationResponse
             $grouped[$field][] = $error;
         }
         return $grouped;
+    }
+
+    /**
+     * Supprime les erreurs dupliquées basées sur le champ et le code
+     */
+    private function deduplicateErrors(array $errors): array
+    {
+        $seen = [];
+        $uniqueErrors = [];
+
+        foreach ($errors as $error) {
+            $key = ($error['field'] ?? '') . '|' . ($error['code'] ?? '');
+            if (!isset($seen[$key])) {
+                $seen[$key] = true;
+                $uniqueErrors[] = $error;
+            }
+        }
+
+        return $uniqueErrors;
     }
 }

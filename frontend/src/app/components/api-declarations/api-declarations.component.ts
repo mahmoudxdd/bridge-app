@@ -300,12 +300,12 @@ export class ApiDeclarationsComponent implements OnInit {
     this.validationErrors = [];
     this.validationErrorMessage = '';
 
-    // Simuler l'appel API de validation
-    this.simulerValidationDeclaration(this.selectedDeclaration)
+    // Appel API de validation BCT réel
+    this.validerDeclarationBCT(this.selectedDeclaration)
       .then((result) => {
         this.isSubmittingDeclaration = false;
 
-        if (result.success) {
+        if (result.is_valid) {
           // Succès - mettre à jour le statut et afficher le popup de succès
           this.selectedDeclaration!.status = 'DECLAREE';
           this.showSuccessPopup = true;
@@ -314,8 +314,9 @@ export class ApiDeclarationsComponent implements OnInit {
           this.chargerDeclarations();
         } else {
           // Erreur de validation - afficher les erreurs
+          console.log('Validation errors received:', result.errors);
           this.validationErrors = result.errors || [];
-          this.validationErrorMessage = result.message || 'Erreur de validation';
+          this.validationErrorMessage = 'La déclaration contient des erreurs de validation BCT';
           this.showValidationErrorPopup = true;
         }
       })
@@ -326,51 +327,47 @@ export class ApiDeclarationsComponent implements OnInit {
       });
   }
 
-  private simulerValidationDeclaration(declaration: DeclarationMensuelle): Promise<{
-    success: boolean;
-    message?: string;
+  private validerDeclarationBCT(declaration: DeclarationMensuelle): Promise<{
+    is_valid: boolean;
     errors?: ValidationError[];
+    warnings?: ValidationError[];
+    summary?: any;
   }> {
-    return new Promise((resolve) => {
-      // Simuler un délai d'API
-      setTimeout(() => {
-        // Simuler différents scénarios selon le mois
-        const random = Math.random();
+    return new Promise((resolve, reject) => {
+      if (!declaration || !declaration.operations) {
+        reject(new Error('Déclaration invalide'));
+        return;
+      }
 
-        if (declaration.month === 3) { // Mars - simuler des erreurs
-          resolve({
-            success: false,
-            message: 'La déclaration contient des erreurs de validation',
-            errors: [
-              {
-                field: 'operation_nature_code_av',
-                message: 'Code nature AV manquant pour l\'opération du 28/03/2025',
-                code: 'MISSING_NATURE_CODE'
-              },
-              {
-                field: 'client_nationality',
-                message: 'Nationalité client non renseignée pour l\'opération du 18/03/2025',
-                code: 'MISSING_NATIONALITY'
-              },
-              {
-                field: 'currency_denominations',
-                message: 'Coupures non spécifiées pour les opérations en espèces',
-                code: 'MISSING_DENOMINATIONS'
-              }
-            ]
-          });
-        } else if (random < 0.2) { // 20% de chance d'erreur générique
-          resolve({
-            success: false,
-            message: 'Erreur de validation BCT - Données incomplètes'
-          });
-        } else {
-          // Succès
-          resolve({
-            success: true
-          });
-        }
-      }, 2000); // 2 secondes de délai
+      // Construire les données au format BCT pour la validation
+      const bctData = {
+        declaration_period: `${String(declaration.month).padStart(2, '0')}${declaration.year}`,
+        bureau_code: this.bureauId.padStart(4, '0'),
+        operations: declaration.operations.map(operation => ({
+          header: operation.header,
+          detail: operation.detail
+        }))
+      };
+
+      // Appel à l'API de validation BCT
+      this.http.post<any>(`${this.apiUrl}/bct/test-validate`, bctData)
+        .pipe(
+          catchError(error => {
+            console.error('Erreur validation BCT:', error);
+            return of({
+              is_valid: false,
+              errors: [{
+                field: 'system',
+                message: 'Erreur de communication avec le serveur BCT',
+                code: 'SYSTEM_ERROR'
+              }]
+            });
+          })
+        )
+        .subscribe({
+          next: (response) => resolve(response),
+          error: (error) => reject(error)
+        });
     });
   }
 
@@ -398,6 +395,9 @@ export class ApiDeclarationsComponent implements OnInit {
       errors: this.validationErrors,
       timestamp: new Date().toISOString()
     };
+
+    console.log('Navigating to validation errors page with data:', errorDetails);
+    console.log('Validation errors count:', this.validationErrors.length);
 
     // Naviguer vers la page des erreurs avec les données
     this.router.navigate(['/validation-errors'], {

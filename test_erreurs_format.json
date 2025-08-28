@@ -1,0 +1,52 @@
+{
+  "declaration_period": "122025",
+  "bureau_code": "0001",
+  "operations": [
+    {
+      "header": {
+        "record_type": "E",
+        "bureau_identifier": "0001",
+        "declaration_period": "122025",
+        "cash_balance_counter_value": "000000000005500.000",
+        "number_of_entries": "00001"
+      },
+      "detail": {
+        "record_type": "D",
+        "bureau_identifier": "0001",
+        "cashier_id": "CASH001",
+        "operation_date": "15/12/2025",
+        "currency_amount": "1500.50.25",
+        "currency_code": "EURO",
+        "currency_denominations": "",
+        "exchange_rate": "3.667.000.000",
+        "dinar_counter_value": "5500.000.000.000",
+        "operation_type": "ACHAT",
+        "authorized_intermediary_for_sale": null,
+        "authorized_intermediary_for_domiciliation": null,
+        "sale_voucher_ia": null,
+        "deposit_voucher_ia": null,
+        "account_withdrawal_voucher": null,
+        "operation_nature_code_av": null,
+        "operation_nature_code_bp": null,
+        "bct_authorization_number": null,
+        "bct_authorization_date": null,
+        "mission_order_number": null,
+        "mission_order_date": null,
+        "client_identifier_type": "CIN",
+        "client_identifier_code": "ABC123XYZ",
+        "client_last_name": "Dupont",
+        "client_first_name": "Jean",
+        "country_of_origin_code": "FRANCE",
+        "client_nationality": "Francaise",
+        "purchase_voucher_number": null,
+        "customs_declaration_number": null,
+        "customs_declaration_date": null,
+        "export_authorization_number": null,
+        "initial_sale_voucher": null,
+        "initial_sale_intermediary": null,
+        "initial_purchase_voucher_nr": null,
+        "initial_purchase_intermediary_nr": null
+      }
+    }
+  ]
+}

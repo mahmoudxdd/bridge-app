@@ -2,6 +2,8 @@
 
 namespace App\Applications\BctValidationApp\Validators;
 
+use App\Applications\BctValidationApp\Services\ValidationConfigService;
+
 /**
  * Validateur pour les détails des opérations BCT
  */
@@ -11,6 +13,15 @@ class DetailsValidator
     private const NATURE_CODES_PURCHASE = [1, 2, 3, 4, 5, 6, 7]; // A0
     private const NATURE_CODES_SALE = [8, 9, 10, 11]; // V0
 
+    private ValidationConfigService $configService;
+
+    public function __construct(ValidationConfigService $configService = null)
+    {
+        $this->configService = $configService ?? new ValidationConfigService();
+        // Configuration permissive par défaut pour l'acceptation de fichiers
+        $this->configService->configureForFileAcceptance();
+    }
+
     /**
      * Valide un détail d'opération
      */
@@ -18,7 +29,10 @@ class DetailsValidator
     {
         $errors = [];
 
-        // 1. Validation des champs communs
+        // 1. Validation des champs obligatoires seulement
+        $errors = array_merge($errors, $this->validateRequiredFields($detail, $header, $index));
+
+        // 2. Validation des champs communs (plus permissive)
         $errors = array_merge($errors, $this->validateCommonFields($detail, $header, $index));
 
         // 2. Validation spécifique par type d'opération
@@ -45,6 +59,40 @@ class DetailsValidator
     }
 
     /**
+     * Valide uniquement les champs obligatoires
+     */
+    private function validateRequiredFields(array $detail, array $header, int $index): array
+    {
+        $errors = [];
+
+        // Champs absolument obligatoires
+        $requiredFields = [
+            'operation_type' => 'Type d\'opération obligatoire',
+            'currency_code' => 'Code devise obligatoire',
+            'currency_amount' => 'Montant en devise obligatoire',
+            'exchange_rate' => 'Taux de change obligatoire',
+            'dinar_counter_value' => 'Contre-valeur en dinars obligatoire',
+            'client_last_name' => 'Nom du client obligatoire'
+        ];
+
+        foreach ($requiredFields as $field => $message) {
+            if (!isset($detail[$field]) || $detail[$field] === '' || $detail[$field] === null) {
+                $errors[] = [
+                    'field' => "details[$index].$field",
+                    'message' => $message,
+                    'code' => 'MISSING_REQUIRED_FIELD',
+                    'operation_index' => $index,
+                    'line_number' => $this->estimateLineNumber($index, $field),
+                    'suggested_fix' => $this->getSuggestedFix($field),
+                    'severity' => 'error'
+                ];
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
      * Valide les champs communs à toutes les opérations
      */
     private function validateCommonFields(array $detail, array $header, int $index): array
@@ -52,8 +100,9 @@ class DetailsValidator
         $errors = [];
         $prefix = "details[$index]";
 
-        // Type d'enregistrement
-        if (($detail['record_type'] ?? '') !== 'D') {
+        // Type d'enregistrement (optionnel, défaut à 'D')
+        $recordType = $detail['record_type'] ?? 'D';
+        if ($recordType !== 'D') {
             $errors[] = [
                 'field' => "$prefix.record_type",
                 'message' => 'Type d\'enregistrement doit être "D"',
@@ -61,31 +110,27 @@ class DetailsValidator
             ];
         }
 
-        // Identifiant du bureau
-        $detailOfficeId = $detail['office_id'] ?? '';
-        $headerOfficeId = $header['office_id'] ?? '';
-        if ($detailOfficeId !== $headerOfficeId) {
+        // Identifiant du bureau (vérifier cohérence si présent)
+        $detailOfficeId = $detail['bureau_identifier'] ?? $detail['office_id'] ?? '';
+        $headerOfficeId = $header['office_id'] ?? $header['bureau_identifier'] ?? '';
+        if (!empty($detailOfficeId) && !empty($headerOfficeId) && $detailOfficeId !== $headerOfficeId) {
             $errors[] = [
-                'field' => "$prefix.office_id",
+                'field' => "$prefix.bureau_identifier",
                 'message' => 'L\'identifiant du bureau doit correspondre à celui de l\'en-tête',
                 'code' => 'OFFICE_ID_MISMATCH'
             ];
         }
 
-        // ID Caissier
+        // ID Caissier (optionnel mais recommandé)
         $cashierId = $detail['cashier_id'] ?? '';
-        if (empty($cashierId)) {
-            $errors[] = [
-                'field' => "$prefix.cashier_id",
-                'message' => 'ID Caissier obligatoire',
-                'code' => 'MISSING_CASHIER_ID'
-            ];
-        } elseif (strlen($cashierId) > 20 || !preg_match('/^[a-zA-Z0-9]+$/', $cashierId)) {
-            $errors[] = [
-                'field' => "$prefix.cashier_id",
-                'message' => 'ID Caissier invalide (max 20 caractères alphanumériques)',
-                'code' => 'INVALID_CASHIER_ID'
-            ];
+        if (!empty($cashierId)) {
+            if (strlen($cashierId) > 20 || !preg_match('/^[a-zA-Z0-9]+$/', $cashierId)) {
+                $errors[] = [
+                    'field' => "$prefix.cashier_id",
+                    'message' => 'ID Caissier invalide (max 20 caractères alphanumériques)',
+                    'code' => 'INVALID_CASHIER_ID'
+                ];
+            }
         }
 
         // Date de l'opération
@@ -253,6 +298,7 @@ class DetailsValidator
     {
         $errors = [];
         $prefix = "details[$index]";
+        $natureCode = null; // Initialiser la variable
 
         // Cours d'achat obligatoire
         $exchangeRate = $detail['exchange_rate'] ?? null;
@@ -270,14 +316,16 @@ class DetailsValidator
             ];
         }
 
-        // Code nature opération
+        // Code nature opération (seulement requis en mode strict)
         $natureCode = $detail['nature_code'] ?? null;
-        if (!in_array($natureCode, self::NATURE_CODES_PURCHASE)) {
-            $errors[] = [
-                'field' => "$prefix.nature_code",
-                'message' => 'Code nature invalide pour A0 (1-7)',
-                'code' => 'INVALID_NATURE_CODE_A0'
-            ];
+        if ($this->configService->requiresNatureCodes()) {
+            if (!in_array($natureCode, self::NATURE_CODES_PURCHASE)) {
+                $errors[] = [
+                    'field' => "$prefix.nature_code",
+                    'message' => 'Code nature invalide pour A0 (1-7)',
+                    'code' => 'INVALID_NATURE_CODE_A0'
+                ];
+            }
         }
 
         // Validations conditionnelles selon le code nature
@@ -310,14 +358,18 @@ class DetailsValidator
         $errors = [];
         $prefix = "details[$index]";
 
-        // Code nature opération pour vente
-        $natureCode = $detail['purchase_sale_nature_code'] ?? null;
-        if (!in_array($natureCode, self::NATURE_CODES_SALE)) {
-            $errors[] = [
-                'field' => "$prefix.purchase_sale_nature_code",
-                'message' => 'Code nature invalide pour V0 (8-11)',
-                'code' => 'INVALID_NATURE_CODE_V0'
-            ];
+        // Code nature opération pour vente (seulement requis en mode strict)
+        if ($this->configService->requiresNatureCodes()) {
+            $natureCode = $detail['purchase_sale_nature_code'] ?? null;
+            if (!in_array($natureCode, self::NATURE_CODES_SALE)) {
+                $errors[] = [
+                    'field' => "$prefix.purchase_sale_nature_code",
+                    'message' => 'Code nature invalide pour V0 (8-11)',
+                    'code' => 'INVALID_NATURE_CODE_V0'
+                ];
+            }
+        } else {
+            $natureCode = null; // Pas de validation en mode permissif
         }
 
         // Validations conditionnelles
@@ -340,13 +392,15 @@ class DetailsValidator
         $errors = [];
         $prefix = "details[$index]";
 
-        // ID intermédiaire agréé obligatoire
-        if (empty($detail['authorized_intermediary_id'] ?? '')) {
-            $errors[] = [
-                'field' => "$prefix.authorized_intermediary_id",
-                'message' => 'ID intermédiaire agréé obligatoire pour A1/A2',
-                'code' => 'MISSING_INTERMEDIARY_ID'
-            ];
+        // ID intermédiaire agréé obligatoire seulement en mode strict
+        if ($this->configService->requiresIntermediaryForA1A2()) {
+            if (empty($detail['authorized_intermediary_id'] ?? '')) {
+                $errors[] = [
+                    'field' => "$prefix.authorized_intermediary_id",
+                    'message' => 'ID intermédiaire agréé obligatoire pour A1/A2',
+                    'code' => 'MISSING_INTERMEDIARY_ID'
+                ];
+            }
         }
 
         return $errors;
@@ -526,6 +580,76 @@ class DetailsValidator
             ];
         }
 
-        return $errors;
+        // Déduplication des erreurs
+        return $this->deduplicateErrors($errors);
+    }
+
+    /**
+     * Supprime les erreurs dupliquées basées sur le champ et le code
+     */
+    private function deduplicateErrors(array $errors): array
+    {
+        $seen = [];
+        $uniqueErrors = [];
+
+        foreach ($errors as $error) {
+            $key = ($error['field'] ?? '') . '|' . ($error['code'] ?? '');
+            if (!isset($seen[$key])) {
+                $seen[$key] = true;
+                $uniqueErrors[] = $error;
+            }
+        }
+
+        return $uniqueErrors;
+    }
+
+    /**
+     * Estime le numéro de ligne approximatif d'un champ dans le fichier JSON
+     */
+    private function estimateLineNumber(int $operationIndex, string $field): int
+    {
+        // Ligne de base : en-tête du fichier (environ 3 lignes)
+        $baseLine = 3;
+
+        // Chaque opération prend environ 40 lignes
+        $operationStartLine = $baseLine + ($operationIndex * 40);
+
+        // Mapping approximatif des champs dans une opération
+        $fieldLineOffsets = [
+            'operation_type' => 15,
+            'currency_code' => 12,
+            'currency_amount' => 11,
+            'exchange_rate' => 13,
+            'dinar_counter_value' => 14,
+            'client_last_name' => 25,
+            'client_first_name' => 26,
+            'operation_date' => 8,
+            'cashier_id' => 7,
+            'client_identifier_code' => 24
+        ];
+
+        $offset = $fieldLineOffsets[$field] ?? 20;
+        return $operationStartLine + $offset;
+    }
+
+    /**
+     * Retourne une suggestion de correction pour un champ
+     */
+    private function getSuggestedFix(string $field): string
+    {
+        $suggestions = [
+            'operation_type' => 'Utilisez: A0 (achat direct), A1/A2 (achat avec intermédiaire), V0 (vente directe), V1/V2/V3 (vente avec intermédiaire)',
+            'currency_code' => 'Utilisez les codes ISO: 978 (EUR), 840 (USD), 826 (GBP), etc.',
+            'currency_amount' => 'Format requis: montant numérique positif avec 3 décimales max (ex: 1500.000)',
+            'exchange_rate' => 'Format requis: taux avec 8 décimales max (ex: 003.66700000)',
+            'dinar_counter_value' => 'Format requis: contre-valeur en dinars avec 3 décimales (ex: 00000005500.000)',
+            'client_last_name' => 'Nom de famille du client obligatoire (caractères alphabétiques)',
+            'client_first_name' => 'Prénom du client recommandé',
+            'operation_date' => 'Format requis: DDMMAAAAHHMISS (ex: 15122025143000)',
+            'cashier_id' => 'Identifiant du caissier (max 20 caractères alphanumériques)',
+            'client_identifier_code' => 'Code d\'identification du client (CIN, passeport, etc.)'
+        ];
+
+        return $suggestions[$field] ?? 'Vérifiez la valeur et le format de ce champ selon les spécifications BCT';
     }
 }

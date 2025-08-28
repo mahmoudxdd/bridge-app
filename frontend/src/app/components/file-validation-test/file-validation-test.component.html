@@ -1,0 +1,201 @@
+<div class="file-validation-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-title">
+        <i class="fas fa-file-check"></i>
+        <h1>Test de Validation BCT</h1>
+        <span class="subtitle">Validez vos fichiers de déclaration au format BCT</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" (click)="downloadExampleFile()">
+          <i class="fas fa-download"></i>
+          Télécharger Exemple
+        </button>
+        <button class="btn btn-warning" (click)="exportErrorReport()" *ngIf="validationResult && !validationResult.is_valid">
+          <i class="fas fa-file-export"></i>
+          Exporter Rapport d'Erreurs
+        </button>
+        <button class="btn btn-outline" (click)="resetValidation()" *ngIf="validationResult">
+          <i class="fas fa-redo"></i>
+          Nouveau Test
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Upload Section -->
+  <div class="upload-section" *ngIf="!validationResult">
+    <div class="upload-card">
+      <div class="upload-icon">
+        <i class="fas fa-cloud-upload-alt"></i>
+      </div>
+      <h2>Sélectionnez votre fichier de déclaration</h2>
+      <p>Formats acceptés: JSON (format BCT)</p>
+      
+      <div class="file-input-wrapper">
+        <input 
+          type="file" 
+          id="fileInput" 
+          accept=".json"
+          (change)="onFileSelected($event)"
+          class="file-input">
+        <label for="fileInput" class="file-input-label">
+          <i class="fas fa-folder-open"></i>
+          Choisir un fichier
+        </label>
+      </div>
+
+      <div class="selected-file" *ngIf="selectedFile">
+        <div class="file-info">
+          <i class="fas fa-file-alt"></i>
+          <div class="file-details">
+            <span class="file-name">{{ selectedFile.name }}</span>
+            <span class="file-size">{{ (selectedFile.size / 1024).toFixed(1) }} KB</span>
+          </div>
+        </div>
+        <button class="btn btn-primary validate-btn" (click)="validateFile()" [disabled]="isValidating">
+          <i class="fas fa-spinner fa-spin" *ngIf="isValidating"></i>
+          <i class="fas fa-check-circle" *ngIf="!isValidating"></i>
+          {{ isValidating ? 'Validation en cours...' : 'Valider le fichier' }}
+        </button>
+      </div>
+
+      <div class="error-message" *ngIf="errorMessage">
+        <i class="fas fa-exclamation-triangle"></i>
+        {{ errorMessage }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Validation Results -->
+  <div class="results-section" *ngIf="validationResult">
+    <!-- Success Result -->
+    <div class="result-card success" *ngIf="validationResult.is_valid">
+      <div class="result-header">
+        <div class="result-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="result-title">
+          <h2>Validation Réussie ✅</h2>
+          <p>Votre fichier de déclaration est conforme aux standards BCT</p>
+        </div>
+      </div>
+      
+      <div class="result-summary" *ngIf="validationResult.summary">
+        <h3>Résumé</h3>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <label>Période:</label>
+            <span>{{ validationResult.summary.declaration_period }}</span>
+          </div>
+          <div class="summary-item">
+            <label>Bureau:</label>
+            <span>{{ validationResult.summary.bureau_code }}</span>
+          </div>
+          <div class="summary-item">
+            <label>Opérations:</label>
+            <span>{{ validationResult.summary.total_operations }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Result -->
+    <div class="result-card error" *ngIf="!validationResult.is_valid">
+      <div class="result-header">
+        <div class="result-icon">
+          <i class="fas fa-times-circle"></i>
+        </div>
+        <div class="result-title">
+          <h2>Validation Échouée ❌</h2>
+          <p>Votre fichier contient des erreurs qui doivent être corrigées</p>
+        </div>
+      </div>
+
+      <!-- Errors List -->
+      <div class="errors-section" *ngIf="validationResult.errors && validationResult.errors.length > 0">
+        <h3>Erreurs de Validation ({{ validationResult.errors.length }})</h3>
+        <div class="errors-list">
+          <div class="error-item" *ngFor="let error of validationResult.errors; let i = index" [ngClass]="getSeverityClass(error.severity)">
+            <div class="error-header">
+              <div class="error-icon">
+                <i [class]="getSeverityIcon(error.severity)"></i>
+              </div>
+              <div class="error-title">
+                <span class="error-number">Erreur #{{ i + 1 }}</span>
+                <span class="error-location" *ngIf="getErrorLocation(error)">{{ getErrorLocation(error) }}</span>
+              </div>
+            </div>
+            <div class="error-content">
+              <div class="error-message">{{ error.message }}</div>
+              <div class="error-details">
+                <div class="error-detail-row" *ngIf="error.field">
+                  <span class="detail-label">Champ concerné:</span>
+                  <span class="detail-value field-path">{{ getFieldDisplayName(error.field) }}</span>
+                </div>
+                <div class="error-detail-row" *ngIf="error.operation_index !== undefined">
+                  <span class="detail-label">Opération:</span>
+                  <span class="detail-value">{{ error.operation_index + 1 }}</span>
+                </div>
+                <div class="error-detail-row" *ngIf="error.line_number">
+                  <span class="detail-label">Ligne approximative:</span>
+                  <span class="detail-value">{{ error.line_number }}</span>
+                </div>
+                <div class="error-detail-row" *ngIf="error.code">
+                  <span class="detail-label">Code d'erreur:</span>
+                  <span class="detail-value error-code">{{ error.code }}</span>
+                </div>
+                <div class="error-suggestion" *ngIf="error.suggested_fix">
+                  <i class="fas fa-lightbulb"></i>
+                  <span>{{ error.suggested_fix }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Warnings List -->
+      <div class="warnings-section" *ngIf="validationResult.warnings && validationResult.warnings.length > 0">
+        <h3>Avertissements ({{ validationResult.warnings.length }})</h3>
+        <div class="warnings-list">
+          <div class="warning-item" *ngFor="let warning of validationResult.warnings">
+            <div class="warning-icon">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="warning-content">
+              <div class="warning-message">{{ warning.message }}</div>
+              <div class="warning-details" *ngIf="warning.field || warning.code">
+                <span class="warning-field" *ngIf="warning.field">Champ: {{ warning.field }}</span>
+                <span class="warning-code" *ngIf="warning.code">Code: {{ warning.code }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Section -->
+  <div class="help-section">
+    <h2>Aide et Documentation</h2>
+    <div class="help-grid">
+      <div class="help-card">
+        <i class="fas fa-file-code"></i>
+        <h3>Format de Fichier</h3>
+        <p>Le fichier doit être au format JSON avec la structure BCT standard incluant declaration_period, bureau_code et operations.</p>
+      </div>
+      <div class="help-card">
+        <i class="fas fa-list-check"></i>
+        <h3>Champs Obligatoires</h3>
+        <p>Chaque opération doit contenir les champs obligatoires: operation_type, currency_code, amounts, client_last_name.</p>
+      </div>
+      <div class="help-card">
+        <i class="fas fa-shield-check"></i>
+        <h3>Validation BCT</h3>
+        <p>La validation vérifie la conformité avec les règles de la Banque Centrale de Tunisie.</p>
+      </div>
+    </div>
+  </div>
+</div>
