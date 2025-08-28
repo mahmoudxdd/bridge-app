@@ -1,0 +1,222 @@
+<div class="manage-bureaux-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Gestion des Bureaux de Change</h1>
+      <p class="subtitle">Administration et supervision des bureaux enregistrés</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="navigateToCreateBureau()">
+        <i class="icon-plus"></i>
+        Nouveau Bureau
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="error" class="message error-message">
+    <i class="icon-alert"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <div *ngIf="success" class="message success-message">
+    <i class="icon-check"></i>
+    <span>{{ success }}</span>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters-section">
+    <div class="filters-row">
+      <div class="filter-group">
+        <label for="search">Rechercher</label>
+        <input
+          id="search"
+          type="text"
+          [(ngModel)]="searchTerm"
+          (input)="applyFilters()"
+          placeholder="Nom, code ou ville..."
+          class="form-control">
+      </div>
+
+      <div class="filter-group">
+        <label for="status">Statut</label>
+        <select
+          id="status"
+          [(ngModel)]="statusFilter"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Tous les statuts</option>
+          <option value="ACTIVE">Actif</option>
+          <option value="INACTIVE">Inactif</option>
+          <option value="SUSPENDED">Suspendu</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="city">Ville</label>
+        <select
+          id="city"
+          [(ngModel)]="cityFilter"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Toutes les villes</option>
+          <option *ngFor="let city of uniqueCities" [value]="city">{{ city }}</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn btn-secondary" (click)="clearFilters()">
+          <i class="icon-refresh"></i>
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-section">
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="icon-building"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ bureaux.length }}</h3>
+        <p>Total Bureaux</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon active">
+        <i class="icon-check-circle"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ getActiveBureauxCount() }}</h3>
+        <p>Bureaux Actifs</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon suspended">
+        <i class="icon-pause-circle"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ getSuspendedBureauxCount() }}</h3>
+        <p>Bureaux Suspendus</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>Chargement des bureaux...</p>
+  </div>
+
+  <!-- Table des bureaux -->
+  <div *ngIf="!loading" class="table-container">
+    <div class="table-header">
+      <h3>Liste des Bureaux ({{ filteredBureaux.length }})</h3>
+    </div>
+
+    <div *ngIf="filteredBureaux.length === 0" class="empty-state">
+      <i class="icon-building"></i>
+      <h3>Aucun bureau trouvé</h3>
+      <p>Aucun bureau ne correspond aux critères de recherche.</p>
+    </div>
+
+    <table *ngIf="filteredBureaux.length > 0" class="bureaux-table">
+      <thead>
+        <tr>
+          <th>Bureau</th>
+          <th>Contact</th>
+          <th>Localisation</th>
+          <th>Licence</th>
+          <th>Statut</th>
+          <th>Date Création</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let bureau of paginatedBureaux" [class]="getStatusClass(bureau.status)">
+          <td class="bureau-info">
+            <div class="bureau-details">
+              <h4>{{ bureau.name }}</h4>
+              <span class="bureau-code">{{ bureau.code }}</span>
+              <small *ngIf="bureau.responsibleName">Responsable: {{ bureau.responsibleName }}</small>
+            </div>
+          </td>
+
+          <td class="contact-info">
+            <div class="contact-details">
+              <span class="phone">{{ bureau.phone }}</span>
+              <span class="email">{{ bureau.email }}</span>
+            </div>
+          </td>
+
+          <td class="location-info">
+            <div class="location-details">
+              <span class="city">{{ bureau.city }}</span>
+              <small class="address">{{ bureau.address }}</small>
+            </div>
+          </td>
+
+          <td class="license-info">
+            <span class="license-number">{{ bureau.licenseNumber }}</span>
+          </td>
+
+          <td class="status-info">
+            <span class="status-badge" [class]="getStatusClass(bureau.status)">
+              {{ getStatusLabel(bureau.status) }}
+            </span>
+          </td>
+
+          <td class="date-info">
+            {{ bureau.createdAt | date:'dd/MM/yyyy' }}
+          </td>
+
+          <td class="actions">
+            <div class="action-buttons">
+              <button
+                class="btn-action btn-edit"
+                (click)="editBureau(bureau)"
+                title="Modifier">
+                <i class="icon-edit"></i>
+              </button>
+              <button
+                class="btn-action btn-toggle"
+                (click)="toggleBureauStatus(bureau)"
+                [title]="bureau.status === 'ACTIVE' ? 'Suspendre' : 'Activer'">
+                <i [class]="bureau.status === 'ACTIVE' ? 'icon-pause' : 'icon-play'"></i>
+              </button>
+              <button
+                class="btn-action btn-delete"
+                (click)="deleteBureau(bureau)"
+                title="Supprimer">
+                <i class="icon-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div *ngIf="totalPages > 1" class="pagination">
+      <button
+        class="btn-page"
+        [disabled]="currentPage === 1"
+        (click)="changePage(currentPage - 1)">
+        <i class="icon-chevron-left"></i>
+      </button>
+
+      <span class="page-info">
+        Page {{ currentPage }} sur {{ totalPages }}
+      </span>
+
+      <button
+        class="btn-page"
+        [disabled]="currentPage === totalPages"
+        (click)="changePage(currentPage + 1)">
+        <i class="icon-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+</div>

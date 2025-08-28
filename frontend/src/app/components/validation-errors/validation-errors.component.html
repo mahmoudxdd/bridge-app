@@ -1,0 +1,157 @@
+<div class="validation-errors-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-title">
+        <i class="fas fa-exclamation-triangle error-icon"></i>
+        <h1>Erreurs de Validation BCT</h1>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" (click)="retournerAuxDeclarations()">
+          <i class="fas fa-arrow-left"></i>
+          Retour aux Déclarations
+        </button>
+        <button class="btn btn-primary" (click)="exporterErreurs()" *ngIf="errorDetails">
+          <i class="fas fa-download"></i>
+          Exporter les Erreurs
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="loading-spinner">
+      <i class="fas fa-spinner fa-spin"></i>
+      <p>Chargement des détails d'erreur...</p>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div *ngIf="!isLoading && errorDetails" class="content">
+    <!-- Declaration Info -->
+    <div class="declaration-info">
+      <h2>Informations de la Déclaration</h2>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Période:</label>
+          <span>{{ errorDetails.declaration.period }}</span>
+        </div>
+        <div class="info-item">
+          <label>Bureau:</label>
+          <span>{{ errorDetails.declaration.bureau }}</span>
+        </div>
+        <div class="info-item">
+          <label>Nombre d'opérations:</label>
+          <span>{{ errorDetails.declaration.total_operations }}</span>
+        </div>
+        <div class="info-item">
+          <label>Date de validation:</label>
+          <span>{{ errorDetails.timestamp | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Summary -->
+    <div class="error-summary">
+      <h2>Résumé des Erreurs</h2>
+      <div class="summary-stats">
+        <div class="stat-item error-stat">
+          <i class="fas fa-times-circle"></i>
+          <div class="stat-content">
+            <span class="stat-number">{{ getErrorCount('error') }}</span>
+            <span class="stat-label">Erreurs Critiques</span>
+          </div>
+        </div>
+        <div class="stat-item warning-stat">
+          <i class="fas fa-exclamation-triangle"></i>
+          <div class="stat-content">
+            <span class="stat-number">{{ getErrorCount('warning') }}</span>
+            <span class="stat-label">Avertissements</span>
+          </div>
+        </div>
+        <div class="stat-item total-stat">
+          <i class="fas fa-list"></i>
+          <div class="stat-content">
+            <span class="stat-number">{{ errorDetails.errors.length }}</span>
+            <span class="stat-label">Total</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error List -->
+    <div class="error-list">
+      <h2>Détail des Erreurs</h2>
+      <div class="errors-container">
+        <div 
+          *ngFor="let error of errorDetails.errors; let i = index" 
+          class="error-item"
+          [ngClass]="getSeverityClass(error.severity)"
+        >
+          <div class="error-header">
+            <div class="error-icon">
+              <i [class]="getSeverityIcon(error.severity)"></i>
+            </div>
+            <div class="error-title">
+              <span class="error-number">#{{ i + 1 }}</span>
+              <span class="error-code" *ngIf="error.code">{{ error.code }}</span>
+            </div>
+            <div class="error-severity">
+              <span class="severity-badge" [ngClass]="getSeverityClass(error.severity)">
+                {{ error.severity === 'error' ? 'CRITIQUE' : 'AVERTISSEMENT' }}
+              </span>
+            </div>
+          </div>
+          
+          <div class="error-content">
+            <div class="error-message">
+              {{ error.message }}
+            </div>
+            <div class="error-field" *ngIf="error.field">
+              <strong>Champ concerné:</strong> {{ error.field }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="recommendations">
+      <h2>Recommandations</h2>
+      <div class="recommendation-list">
+        <div class="recommendation-item">
+          <i class="fas fa-lightbulb"></i>
+          <div>
+            <strong>Vérifiez les champs obligatoires:</strong>
+            Assurez-vous que tous les champs requis par la BCT sont renseignés.
+          </div>
+        </div>
+        <div class="recommendation-item">
+          <i class="fas fa-check-circle"></i>
+          <div>
+            <strong>Validez les données:</strong>
+            Contrôlez la cohérence des montants, taux de change et codes utilisés.
+          </div>
+        </div>
+        <div class="recommendation-item">
+          <i class="fas fa-phone"></i>
+          <div>
+            <strong>Contactez le support:</strong>
+            En cas de doute, contactez le service technique de la BCT.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- No Data -->
+  <div *ngIf="!isLoading && !errorDetails" class="no-data">
+    <i class="fas fa-exclamation-circle"></i>
+    <h2>Aucune donnée d'erreur disponible</h2>
+    <p>Les détails des erreurs de validation n'ont pas pu être chargés.</p>
+    <button class="btn btn-primary" (click)="retournerAuxDeclarations()">
+      Retour aux Déclarations
+    </button>
+  </div>
+</div>

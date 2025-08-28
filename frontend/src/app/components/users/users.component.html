@@ -1,0 +1,347 @@
+<div class="users-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Gestion des Utilisateurs</h1>
+      <p class="subtitle">Administration des comptes utilisateurs du système</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="openCreateUserModal()">
+        <i class="icon-user-plus"></i>
+        Nouvel Utilisateur
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="error" class="message error-message">
+    <i class="icon-alert"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <div *ngIf="success" class="message success-message">
+    <i class="icon-check"></i>
+    <span>{{ success }}</span>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters-section">
+    <div class="filters-row">
+      <div class="filter-group">
+        <label for="search">Rechercher</label>
+        <input
+          id="search"
+          type="text"
+          [(ngModel)]="searchTerm"
+          (input)="applyFilters()"
+          placeholder="Nom, email ou nom d'utilisateur..."
+          class="form-control">
+      </div>
+
+      <div class="filter-group">
+        <label for="role">Rôle</label>
+        <select
+          id="role"
+          [(ngModel)]="roleFilter"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Tous les rôles</option>
+          <option *ngFor="let role of availableRoles" [value]="role.value">{{ role.label }}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="status">Statut</label>
+        <select
+          id="status"
+          [(ngModel)]="statusFilter"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Tous les statuts</option>
+          <option value="active">Actif</option>
+          <option value="inactive">Inactif</option>
+        </select>
+      </div>
+
+      <div class="filter-group" *ngIf="isCurrentUserCentralBankAdmin">
+        <label for="bureau">Bureau</label>
+        <select
+          id="bureau"
+          [(ngModel)]="bureauFilter"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Tous les bureaux</option>
+          <option *ngFor="let bureau of availableBureaux" [value]="bureau.id.toString()">{{ bureau.name }}</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn btn-secondary" (click)="clearFilters()">
+          <i class="icon-refresh"></i>
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-section">
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="icon-users"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ users.length }}</h3>
+        <p>Total Utilisateurs</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon active">
+        <i class="icon-user-check"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ getActiveUsersCount() }}</h3>
+        <p>Utilisateurs Actifs</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon admin">
+        <i class="icon-shield"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ getAdminUsersCount() }}</h3>
+        <p>Administrateurs</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>Chargement des utilisateurs...</p>
+  </div>
+
+  <!-- Table des utilisateurs -->
+  <div *ngIf="!loading" class="table-container">
+    <div class="table-header">
+      <h3>Liste des Utilisateurs ({{ filteredUsers.length }})</h3>
+    </div>
+
+    <div *ngIf="filteredUsers.length === 0" class="empty-state">
+      <i class="icon-users"></i>
+      <h3>Aucun utilisateur trouvé</h3>
+      <p>Aucun utilisateur ne correspond aux critères de recherche.</p>
+    </div>
+
+    <table *ngIf="filteredUsers.length > 0" class="users-table">
+      <thead>
+        <tr>
+          <th>Utilisateur</th>
+          <th>Contact</th>
+          <th>Rôles</th>
+          <th>Bureau</th>
+          <th>Statut</th>
+          <th>Dernière Connexion</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of paginatedUsers" [class.inactive]="!user.isActive">
+          <td class="user-info">
+            <div class="user-details">
+              <h4>{{ user.fullName }}</h4>
+              <span class="username">{{ '@' + user.username }}</span>
+            </div>
+          </td>
+
+          <td class="contact-info">
+            <span class="email">{{ user.email }}</span>
+          </td>
+
+          <td class="roles-info">
+            <div class="roles-list">
+              <span
+                *ngFor="let role of user.roles"
+                class="role-badge"
+                [class.admin]="role.includes('ADMIN')">
+                {{ getRoleLabel(role) }}
+              </span>
+            </div>
+          </td>
+
+          <td class="bureau-info">
+            <span *ngIf="user.bureauName" class="bureau-name">{{ user.bureauName }}</span>
+            <span *ngIf="!user.bureauName" class="no-bureau">-</span>
+          </td>
+
+          <td class="status-info">
+            <span class="status-badge" [class.active]="user.isActive" [class.inactive]="!user.isActive">
+              {{ user.isActive ? 'Actif' : 'Inactif' }}
+            </span>
+          </td>
+
+          <td class="login-info">
+            <span *ngIf="user.lastLoginFormatted" class="last-login">{{ user.lastLoginFormatted }}</span>
+            <span *ngIf="!user.lastLoginFormatted" class="no-login">Jamais connecté</span>
+          </td>
+
+          <td class="actions">
+            <div class="action-buttons">
+              <button
+                class="btn-action btn-edit"
+                (click)="openEditUserModal(user)"
+                title="Modifier">
+                <i class="icon-edit"></i>
+              </button>
+              <button
+                class="btn-action btn-toggle"
+                (click)="toggleUserStatus(user)"
+                [title]="user.isActive ? 'Désactiver' : 'Activer'">
+                <i [class]="user.isActive ? 'icon-user-x' : 'icon-user-check'"></i>
+              </button>
+              <button
+                class="btn-action btn-delete"
+                (click)="deleteUser(user)"
+                title="Supprimer"
+                *ngIf="isCurrentUserCentralBankAdmin">
+                <i class="icon-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div *ngIf="totalPages > 1" class="pagination">
+      <button
+        class="btn-page"
+        [disabled]="currentPage === 1"
+        (click)="changePage(currentPage - 1)">
+        <i class="icon-chevron-left"></i>
+      </button>
+
+      <span class="page-info">
+        Page {{ currentPage }} sur {{ totalPages }}
+      </span>
+
+      <button
+        class="btn-page"
+        [disabled]="currentPage === totalPages"
+        (click)="changePage(currentPage + 1)">
+        <i class="icon-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Utilisateur -->
+<div *ngIf="showUserModal" class="modal-overlay" (click)="closeUserModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ editingUser ? 'Modifier l\'utilisateur' : 'Créer un utilisateur' }}</h2>
+      <button class="modal-close" (click)="closeUserModal()">
+        <i class="icon-x"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="userForm" (ngSubmit)="onSubmitUser()" class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fullName">Nom complet *</label>
+          <input
+            id="fullName"
+            type="text"
+            formControlName="fullName"
+            class="form-control"
+            placeholder="Nom complet">
+        </div>
+
+        <div class="form-group">
+          <label for="username">Nom d'utilisateur *</label>
+          <input
+            id="username"
+            type="text"
+            formControlName="username"
+            class="form-control"
+            placeholder="Nom d'utilisateur">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email *</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          class="form-control"
+          placeholder="email@exemple.com">
+      </div>
+
+      <div class="form-row" *ngIf="!editingUser">
+        <div class="form-group">
+          <label for="password">Mot de passe *</label>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            class="form-control"
+            placeholder="Mot de passe">
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirmer le mot de passe *</label>
+          <input
+            id="confirmPassword"
+            type="password"
+            formControlName="confirmPassword"
+            class="form-control"
+            placeholder="Confirmer le mot de passe">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="roles">Rôles *</label>
+          <select
+            id="roles"
+            formControlName="roles"
+            multiple
+            class="form-control">
+            <option *ngFor="let role of availableRoles" [value]="role.value">{{ role.label }}</option>
+          </select>
+        </div>
+
+        <div class="form-group" *ngIf="isCurrentUserCentralBankAdmin">
+          <label for="bureauId">Bureau</label>
+          <select
+            id="bureauId"
+            formControlName="bureauId"
+            class="form-control">
+            <option value="">Aucun bureau</option>
+            <option *ngFor="let bureau of availableBureaux" [value]="bureau.id.toString()">{{ bureau.name }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            formControlName="isActive">
+          <span class="checkmark"></span>
+          Compte actif
+        </label>
+      </div>
+    </form>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeUserModal()">
+        Annuler
+      </button>
+      <button type="submit" class="btn btn-primary" (click)="onSubmitUser()" [disabled]="!isFormValid">
+        {{ editingUser ? 'Mettre à jour' : 'Créer' }}
+      </button>
+    </div>
+  </div>
+</div>

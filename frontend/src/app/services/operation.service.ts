@@ -203,7 +203,7 @@ export class OperationService {
       }),
       catchError(error => {
         this._isLoading = false;
-        this._error = error.message || 'Erreur de connexion';
+        this._error = error.message || 'Erreur lors du chargement des déclarations';
         throw error;
       })
     );

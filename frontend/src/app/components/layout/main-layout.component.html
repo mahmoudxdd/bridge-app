@@ -1,0 +1,159 @@
+<div class="app-container">
+  <!-- Sidebar -->
+  <div class="sidebar" [class.collapsed]="sidebarCollapsed">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">
+          <img src="assets/1.png" alt="Bridge Logo" class="bridge-logo">
+        </div>
+        <div class="logo-text" [class.hidden]="sidebarCollapsed">
+          <h1>Bridge</h1>
+          <span class="logo-tagline">Exchange Operations</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <!-- Dashboard -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/dashboard')"
+        (click)="navigateTo('/dashboard')"
+        *ngIf="isCentralBankAdmin()">
+        <i class="icon-dashboard"></i>
+        <span [class.hidden]="sidebarCollapsed">Dashboard Admin</span>
+      </button>
+
+      <!-- Banque Centrale -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/central-bank')"
+        (click)="navigateTo('/central-bank')">
+        <i class="icon-bank"></i>
+        <span [class.hidden]="sidebarCollapsed">Banque Centrale</span>
+      </button>
+
+      <!-- Déclarations Mensuelles -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/monthly-declarations')"
+        (click)="navigateTo('/monthly-declarations')">
+        <i class="icon-calendar"></i>
+        <span [class.hidden]="sidebarCollapsed">Déclarations Mensuelles</span>
+      </button>
+
+      <!-- Déclarations API -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/api-declarations')"
+        (click)="navigateTo('/api-declarations')">
+        <i class="fas fa-database"></i>
+        <span [class.hidden]="sidebarCollapsed">Déclarations API</span>
+      </button>
+
+      <!-- Upload de Fichiers -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/file-upload')"
+        (click)="navigateTo('/file-upload')">
+        <i class="icon-upload"></i>
+        <span [class.hidden]="sidebarCollapsed">Déclarations Manuelles</span>
+      </button>
+
+      <!-- Validation de Fichiers BCT -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/file-validation')"
+        (click)="navigateTo('/file-validation')">
+        <i class="fas fa-shield-check"></i>
+        <span [class.hidden]="sidebarCollapsed">Validation BCT</span>
+      </button>
+
+      <!-- Liste des Opérations -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/operations-list')"
+        (click)="navigateTo('/operations-list')">
+        <i class="icon-list"></i>
+        <span [class.hidden]="sidebarCollapsed">Liste des Opérations</span>
+      </button>
+
+      <!-- Gestion des Bureaux (Admin seulement) -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/manage-bureaux')"
+        (click)="navigateTo('/manage-bureaux')"
+        *ngIf="isCentralBankAdmin()">
+        <i class="icon-building"></i>
+        <span [class.hidden]="sidebarCollapsed">Gestion des Bureaux</span>
+      </button>
+
+      <!-- Création de Bureau (Admin seulement) -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/create-bureau')"
+        (click)="navigateTo('/create-bureau')"
+        *ngIf="isCentralBankAdmin()">
+        <i class="icon-plus"></i>
+        <span [class.hidden]="sidebarCollapsed">Créer un Bureau</span>
+      </button>
+
+      <!-- Gestion des Utilisateurs (Admin seulement) -->
+      <button
+        class="nav-link"
+        [class.active]="isRouteActive('/users')"
+        (click)="navigateTo('/users')"
+        *ngIf="isCentralBankAdmin() || isBureauAdmin()">
+        <i class="icon-users"></i>
+        <span [class.hidden]="sidebarCollapsed">Gestion des Utilisateurs</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="logout-link" (click)="logout()">
+        <i class="icon-logout"></i>
+        <span [class.hidden]="sidebarCollapsed">Déconnexion</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content" [class.expanded]="sidebarCollapsed">
+    <!-- Top Header -->
+    <div class="top-header">
+      <div class="header-left">
+        <button class="sidebar-toggle" (click)="toggleSidebar()">
+          <i class="icon-menu"></i>
+        </button>
+        <div class="header-logo">
+          <img src="assets/1.png" alt="Bridge Logo" class="header-bridge-logo">
+        </div>
+        <h1 class="page-title">Gestion des Opérations de Change</h1>
+      </div>
+      <div class="header-right">
+        <div class="user-section">
+          <div class="user-info">
+            <span class="user-name">{{ userDisplayName }}</span>
+            <span class="user-role">{{ bureauName }}</span>
+          </div>
+          <div class="user-avatar">
+            <i class="icon-user"></i>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-header" title="Notifications">
+            <i class="icon-bell"></i>
+          </button>
+          <button class="btn-header" title="Paramètres">
+            <i class="icon-settings"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

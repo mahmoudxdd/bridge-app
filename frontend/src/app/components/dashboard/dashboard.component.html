@@ -1,25 +1,4 @@
 <div class="dashboard-container" *ngIf="!loading">
-  <!-- Header -->
-  <header class="dashboard-header">
-    <div class="header-content">
-      <div class="logo-section">
-        <img src="assets/bridge-logo.png" alt="Bridge Logo" class="header-logo" />
-        <h1 class="app-title">Bridge</h1>
-      </div>
-      
-      <div class="user-section">
-        <div class="user-info">
-          <span class="user-name">{{ userDisplayName }}</span>
-          <span class="bureau-name">{{ bureauName }}</span>
-        </div>
-        <button class="logout-button" (click)="logout()">
-          <i class="icon-logout"></i>
-          Déconnexion
-        </button>
-      </div>
-    </div>
-  </header>
-
   <!-- Main Content -->
   <main class="dashboard-main">
     <div class="welcome-section">
@@ -50,8 +29,8 @@
         <div class="card-content">
           <h3>Rôles et Permissions</h3>
           <div class="roles-list">
-            <span 
-              *ngFor="let role of userRoles" 
+            <span
+              *ngFor="let role of userRoles"
               class="role-badge"
               [class.admin]="role.includes('ADMIN')"
             >

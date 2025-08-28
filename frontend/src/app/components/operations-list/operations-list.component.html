@@ -1,0 +1,301 @@
+<div class="operations-list-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Liste des Opérations</h1>
+      <p class="subtitle">Consultation et gestion de toutes les opérations de change</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="refreshOperations()" [disabled]="loading">
+        <i class="icon-refresh"></i>
+        Actualiser
+      </button>
+      <button class="btn btn-primary" (click)="exportToCSV()" [disabled]="filteredOperations.length === 0">
+        <i class="icon-download"></i>
+        Exporter CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="error" class="message error-message">
+    <i class="icon-alert"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters-section">
+    <div class="filters-row">
+      <div class="filter-group">
+        <label for="search">Rechercher</label>
+        <input
+          id="search"
+          type="text"
+          [(ngModel)]="searchTerm"
+          (input)="applyFilters()"
+          placeholder="N° opération, client, CIN..."
+          class="form-control">
+      </div>
+
+      <div class="filter-group">
+        <label for="devise">Devise</label>
+        <select
+          id="devise"
+          [(ngModel)]="selectedDevise"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Toutes les devises</option>
+          <option *ngFor="let devise of deviseOptions" [value]="devise">{{ devise }}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="type">Type</label>
+        <select
+          id="type"
+          [(ngModel)]="selectedType"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Tous les types</option>
+          <option *ngFor="let type of typeOptions" [value]="type.value">{{ type.label }}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="statut">Statut</label>
+        <select
+          id="statut"
+          [(ngModel)]="selectedStatut"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Tous les statuts</option>
+          <option *ngFor="let statut of statutOptions" [value]="statut.value">{{ statut.label }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filters-row">
+      <div class="filter-group">
+        <label for="bureau">Bureau</label>
+        <select
+          id="bureau"
+          [(ngModel)]="selectedBureau"
+          (change)="applyFilters()"
+          class="form-control">
+          <option value="">Tous les bureaux</option>
+          <option *ngFor="let bureau of bureauxChange" [value]="bureau.id">{{ bureau.nom }}</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="dateDebut">Date début</label>
+        <input
+          id="dateDebut"
+          type="date"
+          [(ngModel)]="dateDebut"
+          (change)="applyFilters()"
+          class="form-control">
+      </div>
+
+      <div class="filter-group">
+        <label for="dateFin">Date fin</label>
+        <input
+          id="dateFin"
+          type="date"
+          [(ngModel)]="dateFin"
+          (change)="applyFilters()"
+          class="form-control">
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn btn-secondary" (click)="clearFilters()">
+          <i class="icon-x"></i>
+          Effacer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-section">
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="icon-list"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ filteredOperations.length }}</h3>
+        <p>Opérations</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon total">
+        <i class="icon-calculator"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ getTotalMontantTND() | number:'1.2-2' }}</h3>
+        <p>Total TND</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon achat">
+        <i class="icon-arrow-down"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ getOperationsParType()['ACHAT'] || 0 }}</h3>
+        <p>Achats</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon vente">
+        <i class="icon-arrow-up"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ getOperationsParType()['VENTE'] || 0 }}</h3>
+        <p>Ventes</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>Chargement des opérations...</p>
+  </div>
+
+  <!-- Table des opérations -->
+  <div *ngIf="!loading" class="table-container">
+    <div class="table-header">
+      <h3>Opérations ({{ filteredOperations.length }})</h3>
+      <div class="table-info">
+        <span>Page {{ currentPage }} sur {{ totalPages }}</span>
+      </div>
+    </div>
+
+    <div *ngIf="filteredOperations.length === 0" class="empty-state">
+      <i class="icon-search"></i>
+      <h3>Aucune opération trouvée</h3>
+      <p>Aucune opération ne correspond aux critères de recherche.</p>
+    </div>
+
+    <table *ngIf="filteredOperations.length > 0" class="operations-table">
+      <thead>
+        <tr>
+          <th>N° Opération</th>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Client</th>
+          <th>Devise</th>
+          <th>Montant Devise</th>
+          <th>Taux</th>
+          <th>Montant TND</th>
+          <th>Bureau</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let operation of paginatedOperations" [class]="getStatutClass(operation.statut)">
+          <td class="operation-number">
+            <strong>{{ operation.numeroOperation }}</strong>
+          </td>
+
+          <td class="operation-date">
+            {{ operation.date | date:'dd/MM/yyyy HH:mm' }}
+          </td>
+
+          <td class="operation-type">
+            <span class="type-badge" [class.achat]="operation.type === 'ACHAT'" [class.vente]="operation.type === 'VENTE'">
+              {{ getTypeLabel(operation.type) }}
+            </span>
+          </td>
+
+          <td class="client-info">
+            <div class="client-details">
+              <span class="client-name">{{ operation.clientNom }}</span>
+              <small class="client-cin">CIN: {{ operation.clientCIN }}</small>
+            </div>
+          </td>
+
+          <td class="devise-info">
+            <span class="devise-code">{{ operation.devise }}</span>
+          </td>
+
+          <td class="montant-devise">
+            {{ operation.montantDevise | number:'1.2-2' }}
+          </td>
+
+          <td class="taux-change">
+            {{ operation.tauxChange | number:'1.4-4' }}
+          </td>
+
+          <td class="montant-tnd">
+            <strong>{{ operation.montantTND | number:'1.2-2' }} TND</strong>
+          </td>
+
+          <td class="bureau-info">
+            <span class="bureau-name">{{ getBureauName(operation.bureauChangeId) }}</span>
+          </td>
+
+          <td class="statut-info">
+            <span class="status-badge" [class]="getStatutClass(operation.statut)">
+              {{ getStatutLabel(operation.statut) }}
+            </span>
+          </td>
+
+          <td class="actions">
+            <div class="action-buttons">
+              <button
+                class="btn-action btn-view"
+                (click)="viewOperationDetails(operation)"
+                title="Voir détails">
+                <i class="icon-eye"></i>
+              </button>
+              <button
+                class="btn-action btn-edit"
+                (click)="editOperation(operation)"
+                title="Modifier"
+                [disabled]="operation.statut === 'DECLAREE'">
+                <i class="icon-edit"></i>
+              </button>
+              <button
+                class="btn-action btn-delete"
+                (click)="deleteOperation(operation)"
+                title="Supprimer"
+                [disabled]="operation.statut === 'DECLAREE'">
+                <i class="icon-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div *ngIf="totalPages > 1" class="pagination">
+      <button
+        class="btn-page"
+        [disabled]="currentPage === 1"
+        (click)="changePage(currentPage - 1)">
+        <i class="icon-chevron-left"></i>
+      </button>
+
+      <div class="page-numbers">
+        <button
+          *ngFor="let page of [].constructor(totalPages); let i = index"
+          class="btn-page-number"
+          [class.active]="currentPage === i + 1"
+          (click)="changePage(i + 1)"
+          [hidden]="totalPages > 10 && getMathAbs(currentPage - (i + 1)) > 2 && i + 1 !== 1 && i + 1 !== totalPages">
+          {{ i + 1 }}
+        </button>
+      </div>
+
+      <button
+        class="btn-page"
+        [disabled]="currentPage === totalPages"
+        (click)="changePage(currentPage + 1)">
+        <i class="icon-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+</div>

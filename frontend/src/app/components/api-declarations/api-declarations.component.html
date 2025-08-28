@@ -1,0 +1,511 @@
+<div class="declarations-container">
+  <!-- En-tête -->
+  <div class="header-section">
+    <div class="title-section">
+      <h1>Déclarations Mensuelles</h1>
+      <p class="subtitle">Bureau de Change - Données depuis l'API Backend</p>
+    </div>
+    <button class="export-btn" (click)="loadDeclarations()">
+      <i class="fas fa-sync-alt"></i>
+      Actualiser
+    </button>
+  </div>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Indicateurs de chargement -->
+  <div *ngIf="isLoading" class="loading-message">
+    Chargement des déclarations...
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters-section" *ngIf="!isLoading && !errorMessage">
+    <h3>Filtres</h3>
+    <div class="filters-row">
+      <div class="filter-group">
+        <label>Année:</label>
+        <select class="filter-select">
+          <option value="">2025</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Statut:</label>
+        <select class="filter-select">
+          <option value="">Tous les statuts</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-section" *ngIf="!isLoading && !errorMessage">
+    <div class="stat-card stat-total">
+      <div class="stat-icon">
+        <i class="fas fa-file-alt"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ totalDeclarations }}</div>
+        <div class="stat-label">Total Déclarations</div>
+      </div>
+    </div>
+
+    <div class="stat-card stat-submitted">
+      <div class="stat-icon">
+        <i class="fas fa-paper-plane"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ declarationsSubmitted }}</div>
+        <div class="stat-label">Déclarations Soumises</div>
+      </div>
+    </div>
+
+    <div class="stat-card stat-validated">
+      <div class="stat-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ declarationsValidated }}</div>
+        <div class="stat-label">Déclarations Validées</div>
+      </div>
+    </div>
+
+    <div class="stat-card stat-rejected">
+      <div class="stat-icon">
+        <i class="fas fa-times-circle"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ declarationsRejected }}</div>
+        <div class="stat-label">Déclarations Rejetées</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des déclarations -->
+  <div class="declarations-section" *ngIf="!isLoading && !errorMessage">
+    <h3>Liste des Déclarations Mensuelles</h3>
+
+    <div *ngIf="declarations.length === 0" class="no-data-message">
+      Aucune déclaration trouvée pour les critères sélectionnés.
+    </div>
+
+    <div *ngIf="declarations.length > 0" class="declarations-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Mois</th>
+            <th>Année</th>
+            <th>Total Opérations</th>
+            <th>Total Achats</th>
+            <th>Total Ventes</th>
+            <th>Statut</th>
+            <th>Date Création</th>
+            <th>Date Soumission</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let declaration of declarations">
+            <td>{{ declaration.month_name }}</td>
+            <td>{{ declaration.year }}</td>
+            <td class="text-center">{{ declaration.total_operations }}</td>
+            <td class="text-right">{{ formatAmount(declaration.total_amount_achats) }} TND</td>
+            <td class="text-right">{{ formatAmount(declaration.total_amount_ventes) }} TND</td>
+            <td>
+              <span class="status-badge" [ngClass]="getStatusClass(declaration.status)">
+                {{ getStatusLabel(declaration.status) }}
+              </span>
+            </td>
+            <td>{{ declaration.date_creation }}</td>
+            <td>{{ declaration.date_submission || '-' }}</td>
+            <td>
+              <button class="action-btn operations-btn" (click)="ouvrirOperations(declaration)">
+                <i class="fas fa-list"></i>
+                Opérations
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Popup des opérations -->
+<div *ngIf="showOperationsPopup" class="popup-overlay" (click)="fermerPopupOperations()">
+  <div class="popup-content" (click)="$event.stopPropagation()">
+    <div class="popup-header">
+      <h2>Opérations - {{ selectedDeclaration?.month_name }} {{ selectedDeclaration?.year }}</h2>
+      <button class="close-btn" (click)="fermerPopupOperations()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Statistiques du mois -->
+    <div class="month-stats">
+      <div class="stat-item">
+        <div class="stat-icon blue">
+          <i class="fas fa-list"></i>
+        </div>
+        <div class="stat-info">
+          <div class="stat-label">Statut de la Déclaration</div>
+          <div class="stat-value">
+            <span class="status-badge" [ngClass]="getStatusClass(selectedDeclaration?.status || '')">
+              {{ getStatusLabel(selectedDeclaration?.status || '') }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-item">
+        <div class="stat-icon cyan">
+          <i class="fas fa-calculator"></i>
+        </div>
+        <div class="stat-info">
+          <div class="stat-label">Total Opérations</div>
+          <div class="stat-value">{{ selectedDeclaration?.total_operations || 0 }}</div>
+          <div class="stat-subtitle">dans la déclaration</div>
+        </div>
+      </div>
+
+      <div class="stat-item">
+        <div class="stat-icon green">
+          <i class="fas fa-arrow-up"></i>
+        </div>
+        <div class="stat-info">
+          <div class="stat-label">Total Achats</div>
+          <div class="stat-value">{{ formatAmount(selectedDeclaration?.total_amount_achats || 0) }}</div>
+          <div class="stat-subtitle">TND</div>
+        </div>
+      </div>
+
+      <div class="stat-item">
+        <div class="stat-icon red">
+          <i class="fas fa-arrow-down"></i>
+        </div>
+        <div class="stat-info">
+          <div class="stat-label">Total Ventes</div>
+          <div class="stat-value">{{ formatAmount(selectedDeclaration?.total_amount_ventes || 0) }}</div>
+          <div class="stat-subtitle">TND</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tableau des opérations -->
+    <div class="operations-section">
+      <h3>Filtres des opérations</h3>
+      <div class="filters-row">
+        <div class="filter-group">
+          <label>Devise:</label>
+          <select class="filter-select">
+            <option value="">Toutes les devises</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Type:</label>
+          <select class="filter-select">
+            <option value="">Tous les types</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Statut:</label>
+          <select class="filter-select">
+            <option value="">Tous les statuts</option>
+          </select>
+        </div>
+      </div>
+
+      <div *ngIf="operationsForDeclaration.length === 0" class="no-operations-message">
+        Aucune opération trouvée pour les critères sélectionnés.
+      </div>
+
+      <div *ngIf="operationsForDeclaration.length > 0" class="operations-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>N° Opération</th>
+              <th>Type</th>
+              <th>Devise</th>
+              <th>Montant Devise</th>
+              <th>Taux</th>
+              <th>Montant TND</th>
+              <th>Client</th>
+              <th>CIN</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let operation of operationsForDeclaration">
+              <td>{{ operation.date }}</td>
+              <td>{{ operation.numeroOperation }}</td>
+              <td>{{ operation.type }}</td>
+              <td>{{ operation.devise }}</td>
+              <td class="text-right">{{ formatAmount(operation.montantDevise) }}</td>
+              <td class="text-right">{{ formatAmount(operation.tauxChange) }}</td>
+              <td class="text-right">{{ formatAmount(operation.montantTND) }}</td>
+              <td>{{ operation.client }}</td>
+              <td>{{ operation.cin }}</td>
+              <td>
+                <span class="status-badge status-validated">{{ operation.statut }}</span>
+              </td>
+              <td>
+                <button class="action-btn bct-details-btn" (click)="ouvrirDetailsBct(operation)">
+                  <i class="fas fa-eye"></i>
+                  BCT
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="operations-summary">
+        <p><strong>{{ operationsForDeclaration.length }} opération(s) affichée(s)</strong></p>
+      </div>
+    </div>
+
+    <div class="popup-actions">
+      <button class="btn btn-success" (click)="declarerMois()" [disabled]="isSubmittingDeclaration">
+        <i class="fas fa-paper-plane" *ngIf="!isSubmittingDeclaration"></i>
+        <i class="fas fa-spinner fa-spin" *ngIf="isSubmittingDeclaration"></i>
+        {{ isSubmittingDeclaration ? 'Déclaration en cours...' : 'Déclarer' }}
+      </button>
+      <button class="btn btn-primary" (click)="exporterFormatBct()">
+        <i class="fas fa-download"></i>
+        Exporter Format BCT
+      </button>
+      <button class="btn btn-secondary" (click)="fermerPopupOperations()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popup des détails BCT -->
+<div *ngIf="showBctDetailsPopup" class="popup-overlay" (click)="fermerPopupDetailsBct()">
+  <div class="popup-content bct-details-popup" (click)="$event.stopPropagation()">
+    <div class="popup-header">
+      <h2>Détails BCT - Opération {{ selectedBctOperation?.detail?.operation_type || 'N/A' }}</h2>
+      <button class="close-btn" (click)="fermerPopupDetailsBct()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="bct-details-content" *ngIf="selectedBctOperation">
+      <!-- En-tête de déclaration -->
+      <div class="bct-section">
+        <h3>En-tête de Déclaration (Header)</h3>
+        <div class="bct-fields">
+          <div class="bct-field">
+            <label>Type d'enregistrement:</label>
+            <span>{{ selectedBctOperation.header.record_type }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Identifiant Bureau:</label>
+            <span>{{ selectedBctOperation.header.bureau_identifier }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Période de déclaration:</label>
+            <span>{{ selectedBctOperation.header.declaration_period }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Solde caisse (contre-valeur):</label>
+            <span>{{ selectedBctOperation.header.cash_balance_counter_value }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Nombre d'entrées:</label>
+            <span>{{ selectedBctOperation.header.number_of_entries }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Détails de l'opération -->
+      <div class="bct-section">
+        <h3>Détails de l'Opération (Detail)</h3>
+        <div class="bct-fields">
+          <div class="bct-field">
+            <label>Type d'enregistrement:</label>
+            <span>{{ selectedBctOperation.detail.record_type }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Identifiant Bureau:</label>
+            <span>{{ selectedBctOperation.detail.bureau_identifier }}</span>
+          </div>
+          <div class="bct-field">
+            <label>ID Caissier:</label>
+            <span>{{ selectedBctOperation.detail.cashier_id }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Date opération:</label>
+            <span>{{ selectedBctOperation.detail.operation_date }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Montant devise:</label>
+            <span>{{ selectedBctOperation.detail.currency_amount }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Code devise:</label>
+            <span>{{ selectedBctOperation.detail.currency_code }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Coupures:</label>
+            <span>{{ selectedBctOperation.detail.currency_denominations || 'N/A' }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Taux de change:</label>
+            <span>{{ selectedBctOperation.detail.exchange_rate }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Contre-valeur TND:</label>
+            <span>{{ selectedBctOperation.detail.dinar_counter_value }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Type d'opération:</label>
+            <span>{{ selectedBctOperation.detail.operation_type }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Informations client -->
+      <div class="bct-section">
+        <h3>Informations Client</h3>
+        <div class="bct-fields">
+          <div class="bct-field">
+            <label>Type d'identifiant:</label>
+            <span>{{ selectedBctOperation.detail.client_identifier_type }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Code d'identifiant:</label>
+            <span>{{ selectedBctOperation.detail.client_identifier_code }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Nom:</label>
+            <span>{{ selectedBctOperation.detail.client_last_name }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Prénom:</label>
+            <span>{{ selectedBctOperation.detail.client_first_name || 'N/A' }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Pays d'origine:</label>
+            <span>{{ selectedBctOperation.detail.country_of_origin_code }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Nationalité:</label>
+            <span>{{ selectedBctOperation.detail.client_nationality }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Codes et autorisations -->
+      <div class="bct-section">
+        <h3>Codes et Autorisations</h3>
+        <div class="bct-fields">
+          <div class="bct-field">
+            <label>Code nature AV:</label>
+            <span>{{ selectedBctOperation.detail.operation_nature_code_av || 'N/A' }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Code nature BP:</label>
+            <span>{{ selectedBctOperation.detail.operation_nature_code_bp || 'N/A' }}</span>
+          </div>
+          <div class="bct-field">
+            <label>N° autorisation BCT:</label>
+            <span>{{ selectedBctOperation.detail.bct_authorization_number || 'N/A' }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Date autorisation BCT:</label>
+            <span>{{ selectedBctOperation.detail.bct_authorization_date || 'N/A' }}</span>
+          </div>
+          <div class="bct-field">
+            <label>N° ordre de mission:</label>
+            <span>{{ selectedBctOperation.detail.mission_order_number || 'N/A' }}</span>
+          </div>
+          <div class="bct-field">
+            <label>Date ordre de mission:</label>
+            <span>{{ selectedBctOperation.detail.mission_order_date || 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="popup-actions">
+      <button class="btn btn-secondary" (click)="fermerPopupDetailsBct()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popup d'alerte pour les erreurs de validation -->
+<div *ngIf="showValidationErrorPopup" class="popup-overlay" (click)="fermerPopupErreurValidation()">
+  <div class="popup-content validation-error-popup" (click)="$event.stopPropagation()">
+    <div class="popup-header error-header">
+      <h2>
+        <i class="fas fa-exclamation-triangle"></i>
+        Erreur de Validation
+      </h2>
+      <button class="close-btn" (click)="fermerPopupErreurValidation()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="validation-error-content">
+      <div class="error-message">
+        <p>La déclaration n'a pas pu être soumise en raison des erreurs suivantes :</p>
+        <ul class="error-list" *ngIf="validationErrors && validationErrors.length > 0">
+          <li *ngFor="let error of validationErrors" class="error-item">
+            <i class="fas fa-times-circle"></i>
+            {{ error.message }}
+            <span class="error-field" *ngIf="error.field">(Champ: {{ error.field }})</span>
+          </li>
+        </ul>
+        <div class="generic-error" *ngIf="!validationErrors || validationErrors.length === 0">
+          <i class="fas fa-times-circle"></i>
+          {{ validationErrorMessage || 'Une erreur inattendue s\'est produite lors de la validation.' }}
+        </div>
+      </div>
+
+      <div class="error-actions">
+        <button class="btn btn-primary" (click)="ouvrirPageErreurs()">
+          <i class="fas fa-list-alt"></i>
+          Voir le Détail des Erreurs
+        </button>
+      </div>
+    </div>
+
+    <div class="popup-actions">
+      <button class="btn btn-secondary" (click)="fermerPopupErreurValidation()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popup de succès pour la déclaration -->
+<div *ngIf="showSuccessPopup" class="popup-overlay" (click)="fermerPopupSucces()">
+  <div class="popup-content success-popup" (click)="$event.stopPropagation()">
+    <div class="popup-header success-header">
+      <h2>
+        <i class="fas fa-check-circle"></i>
+        Déclaration Soumise
+      </h2>
+      <button class="close-btn" (click)="fermerPopupSucces()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="success-content">
+      <div class="success-message">
+        <i class="fas fa-check-circle success-icon"></i>
+        <p>La déclaration pour <strong>{{ selectedDeclaration?.month_name }} {{ selectedDeclaration?.year }}</strong> a été soumise avec succès à la BCT.</p>
+        <p class="success-details">
+          <strong>{{ selectedDeclaration?.total_operations }}</strong> opération(s) déclarée(s)<br>
+          Statut: <span class="status-declared">DÉCLARÉE</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="popup-actions">
+      <button class="btn btn-primary" (click)="fermerPopupSucces()">OK</button>
+    </div>
+  </div>
+</div>

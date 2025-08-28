@@ -1,0 +1,355 @@
+<div class="file-validation-page">
+  <!-- En-tête de la page -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-shield-check"></i>
+        Validation de Fichiers BCT
+      </h1>
+      <p class="subtitle">Validez vos déclarations selon les spécifications de la Banque Centrale de Tunisie</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="refreshData()" [disabled]="isLoadingFiles">
+        <i class="fas fa-sync-alt" [class.fa-spin]="isLoadingFiles"></i>
+        Actualiser
+      </button>
+    </div>
+  </div>
+
+  <!-- Cartes de statistiques -->
+  <div class="stats-grid">
+    <div class="stat-card total">
+      <div class="card-icon">
+        <i class="fas fa-file-alt"></i>
+      </div>
+      <div class="card-content">
+        <div class="card-value">{{totalFichiers}}</div>
+        <div class="card-label">Total Fichiers</div>
+      </div>
+    </div>
+
+    <div class="stat-card valid">
+      <div class="card-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="card-content">
+        <div class="card-value">{{fichiersValides}}</div>
+        <div class="card-label">Fichiers Valides</div>
+      </div>
+    </div>
+
+    <div class="stat-card pending">
+      <div class="card-icon">
+        <i class="fas fa-clock"></i>
+      </div>
+      <div class="card-content">
+        <div class="card-value">{{fichiersEnAttente}}</div>
+        <div class="card-label">En Attente</div>
+      </div>
+    </div>
+
+    <div class="stat-card error">
+      <div class="card-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <div class="card-content">
+        <div class="card-value">{{fichiersEnErreur}}</div>
+        <div class="card-label">Erreurs</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages d'état -->
+  <div *ngIf="successMessage" class="alert alert-success">
+    <i class="fas fa-check-circle"></i>
+    {{successMessage}}
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-error">
+    <i class="fas fa-exclamation-triangle"></i>
+    {{errorMessage}}
+  </div>
+
+  <!-- Section d'upload -->
+  <div class="upload-section">
+    <h3>Importer un nouveau fichier</h3>
+
+    <!-- Configuration -->
+    <div class="form-row">
+      <div class="form-group">
+        <label for="bureauSelect">Bureau de Change:</label>
+        <select id="bureauSelect" [(ngModel)]="selectedBureauId" (change)="onBureauChange()" class="form-control">
+          <option value="">Sélectionner un bureau</option>
+          <option *ngFor="let bureau of bureauxChange" [value]="bureau.id">
+            {{bureau.nom}}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="declarationPeriod">Période de Déclaration (MMAAAA):</label>
+        <input
+          type="text"
+          id="declarationPeriod"
+          [(ngModel)]="declarationPeriod"
+          class="form-control"
+          placeholder="012025"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          title="Format: MMAAAA (ex: 012025 pour Janvier 2025)">
+      </div>
+    </div>
+
+    <!-- Zone de drag & drop -->
+    <div
+      class="drop-zone"
+      [class.drag-over]="dragOver"
+      [class.has-file]="selectedFile"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)">
+
+      <div *ngIf="!selectedFile" class="drop-zone-content">
+        <i class="fas fa-cloud-upload-alt"></i>
+        <h4>Glissez-déposez votre fichier ici</h4>
+        <p>ou</p>
+        <label for="fileInput" class="btn btn-secondary">
+          Parcourir les fichiers
+        </label>
+        <input
+          type="file"
+          id="fileInput"
+          accept=".pdf,.csv,.json,.txt"
+          (change)="onFileSelected($event)"
+          style="display: none;">
+        <p class="file-info">Formats supportés: {{getSupportedFileTypes()}} - Taille max: 50MB</p>
+      </div>
+
+      <div *ngIf="selectedFile" class="selected-file">
+        <i class="fas fa-file"></i>
+        <div class="file-details">
+          <h4>{{selectedFile.name}}</h4>
+          <p>{{formatFileSize(selectedFile.size)}} - {{selectedFile.type || 'Type inconnu'}}</p>
+        </div>
+        <button class="btn btn-small btn-danger" (click)="selectedFile = null; resetFileInput()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bouton d'upload -->
+    <div class="upload-actions" *ngIf="selectedFile">
+      <button
+        class="btn btn-primary btn-large"
+        (click)="uploadFile()"
+        [disabled]="isUploading || !canUpload()">
+        <i class="fas fa-upload" [class.fa-spin]="isUploading"></i>
+        {{isUploading ? 'Validation en cours...' : 'Valider le fichier'}}
+      </button>
+    </div>
+  </div>
+
+  <!-- Section des filtres -->
+  <div class="filters-section" *ngIf="declarationFiles.length > 0">
+    <h3>Fichiers de validation</h3>
+
+    <div class="filters-row">
+      <div class="filter-group">
+        <label for="statusFilter">Statut:</label>
+        <select id="statusFilter" [(ngModel)]="statusFilter" (change)="onFilterChange()" class="form-control">
+          <option value="">Tous les statuts</option>
+          <option value="VALID">Valides</option>
+          <option value="INVALID">Invalides</option>
+          <option value="ERROR">Erreurs</option>
+          <option value="PENDING">En attente</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="periodFilter">Période:</label>
+        <input
+          type="text"
+          id="periodFilter"
+          [(ngModel)]="periodFilter"
+          (input)="onFilterChange()"
+          class="form-control"
+          placeholder="012025"
+          maxlength="6">
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des fichiers -->
+  <div class="files-section" *ngIf="declarationFiles.length > 0">
+    <div class="files-list">
+      <div *ngFor="let file of declarationFiles" class="file-item">
+        <div class="file-icon">
+          <i class="fas fa-file" [class]="'file-' + file.file_type.toLowerCase()"></i>
+        </div>
+
+        <div class="file-info">
+          <h4>{{file.filename}}</h4>
+          <div class="file-meta">
+            <span class="meta-item">
+              <i class="fas fa-calendar"></i>
+              {{file.uploaded_at | date:'dd/MM/yyyy HH:mm'}}
+            </span>
+            <span class="meta-item">
+              <i class="fas fa-user"></i>
+              {{file.uploaded_by}}
+            </span>
+            <span class="meta-item">
+              <i class="fas fa-weight"></i>
+              {{formatFileSize(file.file_size)}}
+            </span>
+            <span class="meta-item" *ngIf="file.declaration_period">
+              <i class="fas fa-calendar-alt"></i>
+              Période: {{file.declaration_period}}
+            </span>
+          </div>
+
+          <div class="file-stats" *ngIf="file.operations_count || file.total_amount">
+            <span class="stat-badge" *ngIf="file.operations_count">
+              {{file.operations_count}} opérations
+            </span>
+            <span class="stat-badge" *ngIf="file.total_amount">
+              {{formatAmount(file.total_amount)}} TND
+            </span>
+          </div>
+
+          <div class="validation-details" *ngIf="file.has_errors || file.has_warnings">
+            <span class="error-badge" *ngIf="file.has_errors">
+              {{file.errors_count}} erreur(s)
+            </span>
+            <span class="warning-badge" *ngIf="file.has_warnings">
+              {{file.warnings_count}} avertissement(s)
+            </span>
+          </div>
+        </div>
+
+        <div class="file-status">
+          <span class="status-badge" [class]="'status-' + getValidationStatusColor(file.validation_status)">
+            {{getValidationStatusLabel(file.validation_status)}}
+          </span>
+        </div>
+
+        <div class="file-actions">
+          <button
+            class="btn btn-small btn-primary"
+            (click)="viewFileDetails(file)"
+            title="Voir les détails">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message si aucun fichier -->
+  <div class="no-files" *ngIf="!isLoadingFiles && declarationFiles.length === 0">
+    <i class="fas fa-file-upload"></i>
+    <p>Aucun fichier de validation trouvé</p>
+    <small>Uploadez votre premier fichier pour commencer</small>
+  </div>
+
+  <!-- Indicateur de chargement -->
+  <div class="loading-indicator" *ngIf="isLoadingFiles">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Chargement des fichiers...</p>
+  </div>
+
+  <!-- Modal des détails de validation -->
+  <div class="modal-overlay" *ngIf="showValidationDetails" (click)="closeValidationDetails()">
+    <div class="modal-content validation-details-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>
+          <i class="fas fa-file-alt"></i>
+          Détails de validation - {{selectedFileForDetails?.filename}}
+        </h3>
+        <button class="btn-close" (click)="closeValidationDetails()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Informations du fichier -->
+        <div class="file-summary" *ngIf="selectedFileForDetails">
+          <div class="summary-item">
+            <strong>Statut:</strong>
+            <span class="status-badge" [class]="'status-' + getValidationStatusColor(selectedFileForDetails.validation_status)">
+              {{getValidationStatusLabel(selectedFileForDetails.validation_status)}}
+            </span>
+          </div>
+          <div class="summary-item" *ngIf="selectedFileForDetails.declaration_period">
+            <strong>Période:</strong> {{selectedFileForDetails.declaration_period}}
+          </div>
+          <div class="summary-item" *ngIf="selectedFileForDetails.operations_count">
+            <strong>Opérations:</strong> {{selectedFileForDetails.operations_count}}
+          </div>
+        </div>
+
+        <!-- Section des erreurs -->
+        <div class="validation-section" *ngIf="validationErrors.length > 0">
+          <h4 class="section-title error">
+            <i class="fas fa-exclamation-triangle"></i>
+            Erreurs ({{validationErrors.length}})
+          </h4>
+          <div class="validation-list">
+            <div *ngFor="let error of validationErrors" class="validation-item error">
+              <div class="validation-icon">
+                <i [class]="getErrorIcon(error.code)"></i>
+              </div>
+              <div class="validation-content">
+                <div class="validation-header">
+                  <span class="validation-code">{{error.code}}</span>
+                  <span class="validation-line" *ngIf="error.line">Ligne {{error.line}}</span>
+                </div>
+                <div class="validation-message">{{error.message}}</div>
+                <div class="validation-context" *ngIf="error.field">
+                  <strong>Champ:</strong> {{error.field}}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section des avertissements -->
+        <div class="validation-section" *ngIf="validationWarnings.length > 0">
+          <h4 class="section-title warning">
+            <i class="fas fa-exclamation-circle"></i>
+            Avertissements ({{validationWarnings.length}})
+          </h4>
+          <div class="validation-list">
+            <div *ngFor="let warning of validationWarnings" class="validation-item warning">
+              <div class="validation-icon">
+                <i [class]="getErrorIcon(warning.code)"></i>
+              </div>
+              <div class="validation-content">
+                <div class="validation-header">
+                  <span class="validation-code">{{warning.code}}</span>
+                  <span class="validation-line" *ngIf="warning.line">Ligne {{warning.line}}</span>
+                </div>
+                <div class="validation-message">{{warning.message}}</div>
+                <div class="validation-context" *ngIf="warning.field">
+                  <strong>Champ:</strong> {{warning.field}}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message si aucune erreur -->
+        <div class="no-issues" *ngIf="validationErrors.length === 0 && validationWarnings.length === 0">
+          <i class="fas fa-check-circle"></i>
+          <p>Aucun problème de validation détecté</p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeValidationDetails()">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

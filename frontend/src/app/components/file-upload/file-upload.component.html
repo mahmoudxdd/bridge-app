@@ -19,22 +19,22 @@
   <!-- Cartes de statistiques -->
   <div class="stats-grid">
     <div class="stat-card total clickable">
-      <div class="card-value">{{fichiers.length}}</div>
+      <div class="card-value">{{totalFichiers}}</div>
       <div class="card-label">Total Fichiers</div>
     </div>
 
     <div class="stat-card declared clickable">
-      <div class="card-value">{{getFichiersByStatut('TRAITE').length}}</div>
-      <div class="card-label">Fichiers Traités</div>
+      <div class="card-value">{{fichiersValides}}</div>
+      <div class="card-label">Fichiers Valides</div>
     </div>
 
     <div class="stat-card not-declared clickable">
-      <div class="card-value">{{getFichiersByStatut('EN_ATTENTE').length}}</div>
+      <div class="card-value">{{fichiersEnAttente}}</div>
       <div class="card-label">En Attente</div>
     </div>
 
     <div class="stat-card failed clickable">
-      <div class="card-value">{{getFichiersByStatut('ERREUR').length}}</div>
+      <div class="card-value">{{fichiersEnErreur}}</div>
       <div class="card-label">Erreurs</div>
     </div>
   </div>
@@ -55,14 +55,29 @@
     <h3>Importer un nouveau fichier</h3>
 
     <!-- Sélection du bureau de change -->
-    <div class="bureau-selection">
-      <label for="bureauSelect">Bureau de Change:</label>
-      <select id="bureauSelect" [(ngModel)]="selectedBureauId" class="form-control">
-        <option value="">Sélectionner un bureau</option>
-        <option *ngFor="let bureau of bureauxChange" [value]="bureau.id">
-          {{bureau.nom}}
-        </option>
-      </select>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="bureauSelect">Bureau de Change:</label>
+        <select id="bureauSelect" [(ngModel)]="selectedBureauId" (change)="onBureauChange()" class="form-control">
+          <option value="">Sélectionner un bureau</option>
+          <option *ngFor="let bureau of bureauxChange" [value]="bureau.id">
+            {{bureau.nom}}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="declarationPeriod">Période de Déclaration (MMAAAA):</label>
+        <input
+          type="text"
+          id="declarationPeriod"
+          [(ngModel)]="declarationPeriod"
+          class="form-control"
+          placeholder="012025"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          title="Format: MMAAAA (ex: 012025 pour Janvier 2025)">
+      </div>
     </div>
 
     <!-- Zone de drag & drop -->
@@ -84,10 +99,10 @@
         <input
           type="file"
           id="fileInput"
-          accept=".csv,.xlsx,.xls"
+          accept=".pdf,.csv,.json,.txt"
           (change)="onFileSelected($event)"
           style="display: none;">
-        <p class="file-info">Formats supportés: CSV, Excel (.csv, .xlsx, .xls) - Taille max: 10MB</p>
+        <p class="file-info">Formats supportés: {{getSupportedFileTypes()}} - Taille max: 50MB</p>
       </div>
 
       <div *ngIf="selectedFile" class="selected-file">
@@ -229,6 +244,80 @@
     </div>
   </div>
 
+  <!-- Section des fichiers de validation BCT -->
+  <div class="validation-files-section" *ngIf="declarationFiles.length > 0">
+    <div class="section-header">
+      <h3>Fichiers de Validation BCT</h3>
+      <button class="btn btn-secondary" (click)="refreshData()">
+        <i class="icon-refresh"></i>
+        Actualiser
+      </button>
+    </div>
+
+    <div class="validation-files-list">
+      <div *ngFor="let file of declarationFiles" class="validation-file-item">
+        <div class="file-icon">
+          <i class="icon-file" [class]="'file-' + file.file_type.toLowerCase()"></i>
+        </div>
+
+        <div class="file-info">
+          <h4>{{file.filename}}</h4>
+          <div class="file-meta">
+            <span class="meta-item">
+              <i class="icon-calendar"></i>
+              {{file.uploaded_at | date:'dd/MM/yyyy HH:mm'}}
+            </span>
+            <span class="meta-item">
+              <i class="icon-user"></i>
+              {{file.uploaded_by}}
+            </span>
+            <span class="meta-item">
+              <i class="icon-resize"></i>
+              {{formatFileSize(file.file_size)}}
+            </span>
+            <span class="meta-item" *ngIf="file.declaration_period">
+              <i class="icon-calendar"></i>
+              Période: {{file.declaration_period}}
+            </span>
+          </div>
+
+          <div class="file-stats" *ngIf="file.operations_count || file.total_amount">
+            <span class="stat-badge" *ngIf="file.operations_count">
+              {{file.operations_count}} opérations
+            </span>
+            <span class="stat-badge" *ngIf="file.total_amount">
+              {{formatAmount(file.total_amount)}} TND
+            </span>
+          </div>
+
+          <div class="validation-details" *ngIf="file.has_errors || file.has_warnings">
+            <span class="error-badge" *ngIf="file.has_errors">
+              {{file.errors_count}} erreur(s)
+            </span>
+            <span class="warning-badge" *ngIf="file.has_warnings">
+              {{file.warnings_count}} avertissement(s)
+            </span>
+          </div>
+        </div>
+
+        <div class="file-status">
+          <span class="status-badge" [class]="'status-' + getValidationStatusColor(file.validation_status)">
+            {{getValidationStatusLabel(file.validation_status)}}
+          </span>
+        </div>
+
+        <div class="file-actions">
+          <button
+            class="btn btn-small btn-primary"
+            (click)="viewFileDetails(file)"
+            title="Voir les détails">
+            <i class="icon-eye"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Guide d'utilisation -->
   <div class="guide-section">
     <h3>Guide d'utilisation</h3>
@@ -236,24 +325,42 @@
       <div class="guide-step">
         <div class="step-number">1</div>
         <div class="step-content">
-          <h4>Préparez votre fichier CSV</h4>
-          <p>Le fichier doit contenir les colonnes suivantes dans l'ordre:</p>
-          <code>Date, Type, Devise, Montant Devise, Taux Change, Montant TND, Client, CIN, Numéro Opération</code>
+          <h4>Préparez votre fichier selon les spécifications BCT</h4>
+          <p>Le fichier doit respecter le format de la Banque Centrale de Tunisie:</p>
+          <ul>
+            <li><strong>PDF:</strong> Document officiel avec structure ENTETE/DETAILS</li>
+            <li><strong>CSV:</strong> Fichier avec en-tête (E) et détails (D) des opérations</li>
+            <li><strong>JSON:</strong> Structure avec header et details selon le référentiel BCT</li>
+          </ul>
         </div>
       </div>
 
       <div class="guide-step">
         <div class="step-number">2</div>
         <div class="step-content">
-          <h4>Sélectionnez le bureau de change</h4>
-          <p>Choisissez le bureau de change correspondant aux opérations du fichier.</p>
+          <h4>Sélectionnez le bureau et la période</h4>
+          <p>Choisissez le bureau de change et spécifiez la période de déclaration (format MMAAAA).</p>
         </div>
       </div>
 
       <div class="guide-step">
         <div class="step-number">3</div>
         <div class="step-content">
-          <h4>Importez le fichier</h4>
+          <h4>Validation automatique BCT</h4>
+          <p>Le fichier sera automatiquement validé selon les règles de la Banque Centrale:</p>
+          <ul>
+            <li>Vérification de la structure ENTETE/DETAILS</li>
+            <li>Validation des codes d'opération (A0, A1, V0, V1, etc.)</li>
+            <li>Contrôle des devises et montants</li>
+            <li>Vérification des identifiants clients</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h4>Consultez les résultats</h4>
           <p>Glissez-déposez votre fichier ou utilisez le bouton "Parcourir". Le système validera automatiquement le contenu.</p>
         </div>
       </div>

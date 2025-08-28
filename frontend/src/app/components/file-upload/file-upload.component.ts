@@ -2,7 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FileProcessingService } from '../../services/file-processing.service';
+import { FileValidationService, DeclarationFile, FileUploadResponse } from '../../services/file-validation.service';
 import { OperationService } from '../../services/operation.service';
+import { AuthService } from '../../services/auth.service';
 import { FichierDeclaration, ResultatImport, BureauChange } from '../../models/operation.model';
 
 @Component({
@@ -23,7 +25,9 @@ export class FileUploadComponent implements OnInit {
   bureauxChange: BureauChange[] = [];
   selectedBureauId = '';
   fichiersStockes: FichierDeclaration[] = [];
+  declarationFiles: DeclarationFile[] = [];
   dernierResultat: ResultatImport | null = null;
+  lastValidationResult: FileUploadResponse | null = null;
 
   // Messages
   successMessage = '';
@@ -31,15 +35,26 @@ export class FileUploadComponent implements OnInit {
 
   // Fichier sélectionné
   selectedFile: File | null = null;
+  declarationPeriod = '';
+
+  // Statistiques
+  totalFichiers = 0;
+  fichiersValides = 0;
+  fichiersEnErreur = 0;
+  fichiersEnAttente = 0;
 
   constructor(
     private fileProcessingService: FileProcessingService,
-    private operationService: OperationService
+    private fileValidationService: FileValidationService,
+    private operationService: OperationService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
     this.loadBureauxChange();
     this.loadFichiersStockes();
+    this.loadDeclarationFiles();
+    this.loadStats();
   }
 
   loadBureauxChange(): void {
@@ -122,7 +137,7 @@ export class FileUploadComponent implements OnInit {
     this.selectedFile = file;
   }
 
-  // Uploader et traiter le fichier
+  // Uploader et traiter le fichier avec validation BCT
   uploadFile(): void {
     if (!this.selectedFile || !this.selectedBureauId) {
       this.errorMessage = 'Veuillez sélectionner un fichier et un bureau de change';
@@ -132,31 +147,48 @@ export class FileUploadComponent implements OnInit {
     this.isUploading = true;
     this.clearMessages();
 
-    this.fileProcessingService.traiterFichier(this.selectedFile, this.selectedBureauId)
-      .subscribe({
-        next: (resultat) => {
-          this.isUploading = false;
-          this.dernierResultat = resultat;
+    // Utiliser l'API de validation BCT
+    this.fileValidationService.uploadFile(
+      this.selectedFile,
+      parseInt(this.selectedBureauId),
+      this.declarationPeriod || undefined
+    ).subscribe({
+      next: (response) => {
+        this.isUploading = false;
+        this.lastValidationResult = response;
 
-          if (resultat.success) {
-            this.successMessage = `Fichier traité avec succès! ${resultat.operationsImportees.length} opérations importées.`;
+        if (response.success && response.data) {
+          const data = response.data;
+
+          if (data.is_valid) {
+            this.successMessage = `Fichier validé avec succès! ${data.operations_count || 0} opérations détectées.`;
           } else {
-            this.errorMessage = `Erreurs détectées lors du traitement: ${resultat.erreurs.length} erreur(s)`;
+            this.errorMessage = `Fichier invalide: ${data.errors_count} erreur(s) détectée(s)`;
           }
 
-          // Recharger la liste des fichiers
-          this.loadFichiersStockes();
-
-          // Réinitialiser la sélection
-          this.selectedFile = null;
-          this.resetFileInput();
-        },
-        error: (error) => {
-          this.isUploading = false;
-          this.errorMessage = 'Erreur lors du traitement du fichier';
-          console.error('Erreur:', error);
+          // Afficher les détails de validation
+          if (data.validation_details) {
+            console.log('Détails de validation:', data.validation_details);
+          }
+        } else {
+          this.errorMessage = response.message || 'Erreur lors du traitement du fichier';
         }
-      });
+
+        // Recharger les listes
+        this.loadFichiersStockes();
+        this.loadDeclarationFiles();
+        this.loadStats();
+
+        // Réinitialiser la sélection
+        this.selectedFile = null;
+        this.resetFileInput();
+      },
+      error: (error) => {
+        this.isUploading = false;
+        this.errorMessage = error.error?.message || 'Erreur lors du traitement du fichier';
+        console.error('Erreur:', error);
+      }
+    });
   }
 
   // Supprimer un fichier
@@ -179,18 +211,63 @@ export class FileUploadComponent implements OnInit {
     }
   }
 
-  // Validation du type de fichier
+  // Charger les fichiers de déclaration avec validation BCT
+  loadDeclarationFiles(): void {
+    if (!this.selectedBureauId) return;
+
+    this.isLoadingFiles = true;
+    this.fileValidationService.getFilesList(parseInt(this.selectedBureauId)).subscribe({
+      next: (response) => {
+        if (response.success) {
+          this.declarationFiles = response.data;
+          this.updateStats();
+        }
+        this.isLoadingFiles = false;
+      },
+      error: (error) => {
+        this.errorMessage = 'Erreur lors du chargement des fichiers de validation';
+        this.isLoadingFiles = false;
+        console.error('Erreur:', error);
+      }
+    });
+  }
+
+  // Charger les statistiques
+  loadStats(): void {
+    if (!this.selectedBureauId) return;
+
+    this.fileValidationService.getStats(parseInt(this.selectedBureauId)).subscribe({
+      next: (response) => {
+        if (response.success) {
+          const stats = response.data.status_counts;
+          this.totalFichiers = response.data.total_files;
+          this.fichiersValides = stats.VALID;
+          this.fichiersEnErreur = stats.INVALID + stats.ERROR;
+          this.fichiersEnAttente = stats.PENDING;
+        }
+      },
+      error: (error) => {
+        console.error('Erreur lors du chargement des statistiques:', error);
+      }
+    });
+  }
+
+  // Mettre à jour les statistiques locales
+  updateStats(): void {
+    this.totalFichiers = this.declarationFiles.length;
+    this.fichiersValides = this.declarationFiles.filter(f => f.validation_status === 'VALID').length;
+    this.fichiersEnErreur = this.declarationFiles.filter(f => ['INVALID', 'ERROR'].includes(f.validation_status)).length;
+    this.fichiersEnAttente = this.declarationFiles.filter(f => f.validation_status === 'PENDING').length;
+  }
+
+  // Validation du type de fichier (mise à jour pour BCT)
   private isValidFileType(file: File): boolean {
-    const validTypes = [
-      'text/csv',
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    ];
-
-    const validExtensions = ['.csv', '.xlsx', '.xls'];
-
-    return validTypes.includes(file.type) ||
-           validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+    const validation = this.fileValidationService.validateFileBeforeUpload(file);
+    if (!validation.valid) {
+      this.errorMessage = validation.message || 'Fichier invalide';
+      return false;
+    }
+    return true;
   }
 
   // Réinitialiser l'input file
@@ -218,14 +295,7 @@ export class FileUploadComponent implements OnInit {
     }
   }
 
-  // Formater la taille du fichier
-  formatFileSize(bytes: number): string {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  }
+
 
   // Obtenir le nom du bureau de change
   getBureauNom(id: string): string {
@@ -246,5 +316,71 @@ export class FileUploadComponent implements OnInit {
 
   getFichiersByStatut(statut: string): FichierDeclaration[] {
     return this.fichiersStockes.filter(f => f.statut === statut);
+  }
+
+  // Nouvelles méthodes pour la validation BCT
+  getDeclarationFilesByStatus(status: string): DeclarationFile[] {
+    return this.declarationFiles.filter(f => f.validation_status === status);
+  }
+
+  getValidationStatusLabel(status: string): string {
+    return this.fileValidationService.getStatusLabel(status);
+  }
+
+  getValidationStatusColor(status: string): string {
+    return this.fileValidationService.getStatusColor(status);
+  }
+
+  formatFileSize(bytes: number): string {
+    return this.fileValidationService.formatFileSize(bytes);
+  }
+
+  formatAmount(amount: string | number): string {
+    return this.fileValidationService.formatAmount(amount);
+  }
+
+  // Voir les détails d'un fichier de validation
+  viewFileDetails(file: DeclarationFile): void {
+    this.fileValidationService.getFileDetails(file.id).subscribe({
+      next: (response) => {
+        if (response.success) {
+          console.log('Détails du fichier:', response.data);
+          // Ici vous pouvez ouvrir une modal avec les détails
+          this.showFileDetailsModal(response.data);
+        }
+      },
+      error: (error) => {
+        this.errorMessage = 'Erreur lors du chargement des détails du fichier';
+        console.error('Erreur:', error);
+      }
+    });
+  }
+
+  // Afficher la modal des détails (à implémenter)
+  showFileDetailsModal(file: DeclarationFile): void {
+    // TODO: Implémenter l'affichage des détails dans une modal
+    console.log('Affichage des détails:', file);
+  }
+
+  // Rafraîchir les données
+  refreshData(): void {
+    this.loadDeclarationFiles();
+    this.loadStats();
+  }
+
+  // Gérer le changement de bureau
+  onBureauChange(): void {
+    this.loadDeclarationFiles();
+    this.loadStats();
+  }
+
+  // Obtenir les types de fichiers supportés
+  getSupportedFileTypes(): string {
+    return this.fileValidationService.getSupportedFileTypes().join(', ').toUpperCase();
+  }
+
+  // Vérifier si l'utilisateur peut uploader
+  canUpload(): boolean {
+    return this.authService.isAuthenticated && !!this.selectedBureauId;
   }
 }

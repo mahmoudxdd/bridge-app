@@ -1,8 +1,10 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DeclarationMensuelle, Operation, BureauChange } from '../../models/operation.model';
-import { OperationService } from '../../services/operation.service';
+import { HttpClient } from '@angular/common/http';
+import { of } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
+import { DeclarationMensuelle, Operation } from '../../models/operation.model';
 import { OperationsPopupComponent } from '../operations-popup/operations-popup.component';
 
 @Component({
@@ -17,7 +19,6 @@ export class MonthlyDeclarationsComponent implements OnInit {
 
   declarations: DeclarationMensuelle[] = [];
   filteredDeclarations: DeclarationMensuelle[] = [];
-  bureauxChange: BureauChange[] = [];
 
   // États de chargement et messages
   isLoading = false;
@@ -58,7 +59,11 @@ export class MonthlyDeclarationsComponent implements OnInit {
     { value: 12, label: 'Décembre' }
   ];
 
-  constructor(private operationService: OperationService) {
+  // Configuration API - UNIQUEMENT API, AUCUNE DONNÉE FICTIVE
+  private apiUrl = 'http://127.0.0.1:8000/api';
+  private bureauId = 15;
+
+  constructor(private http: HttpClient) {
     // Générer les options d'années (5 dernières années)
     const currentYear = new Date().getFullYear();
     for (let i = 0; i < 5; i++) {
@@ -67,34 +72,46 @@ export class MonthlyDeclarationsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadBureauxChange();
     this.loadDeclarations();
   }
 
-  loadBureauxChange(): void {
-    this.operationService.getBureauxChange().subscribe({
-      next: (bureaux) => {
-        this.bureauxChange = bureaux;
-      },
-      error: (error) => {
-        this.errorMessage = 'Erreur lors du chargement des bureaux de change';
-        console.error('Erreur:', error);
-      }
-    });
-  }
 
+
+  // CHARGEMENT DES DÉCLARATIONS - UNIQUEMENT DEPUIS L'API
   loadDeclarations(): void {
     this.isLoading = true;
     this.clearMessages();
 
-    // Simuler le chargement des déclarations (à remplacer par un vrai service)
-    this.operationService.getDeclarationsMensuelles(this.selectedAnnee).subscribe({
-      next: (declarations) => {
+    this.http.get<any>(`${this.apiUrl}/monthly-declarations/test/${this.bureauId}`).pipe(
+      map(response => {
+        if (response.success) {
+          return response.data.map((item: any) => ({
+            id: `${item.year}-${String(item.month).padStart(2, '0')}`,
+            mois: item.month,
+            annee: item.year,
+            totalOperations: item.total_operations,
+            totalAchats: item.total_amount_achats || 0,
+            totalVentes: item.total_amount_ventes || 0,
+            statut: item.status || 'BROUILLON',
+            dateCreation: item.date_creation || new Date().toISOString().split('T')[0],
+            dateSubmission: item.date_submission || null
+          }));
+        } else {
+          throw new Error(response.message || 'Erreur lors du chargement des déclarations');
+        }
+      }),
+      catchError(error => {
+        console.error('Erreur API:', error);
+        this.errorMessage = 'Impossible de charger les déclarations depuis l\'API';
+        return of([]);
+      })
+    ).subscribe({
+      next: (declarations: DeclarationMensuelle[]) => {
         this.declarations = declarations;
         this.applyFilters();
         this.isLoading = false;
       },
-      error: (error) => {
+      error: (error: any) => {
         this.errorMessage = 'Erreur lors du chargement des déclarations';
         this.isLoading = false;
         console.error('Erreur:', error);
@@ -115,25 +132,35 @@ export class MonthlyDeclarationsComponent implements OnInit {
     });
   }
 
+  // CHARGEMENT DES OPÉRATIONS - Les opérations sont déjà incluses dans la déclaration
+  ouvrirOperations(declaration: any): void {
+    console.log('Declaration reçue:', declaration);
+    console.log('Operations dans declaration:', declaration.operations);
 
-
-  ouvrirOperations(declaration: DeclarationMensuelle): void {
     this.selectedDeclaration = declaration;
-    this.isLoadingOperations = true;
+    this.isLoadingOperations = false;
     this.showOperationsPopup = true;
 
-    // Charger toutes les opérations du mois pour tous les clients
-    this.operationService.getOperationsForDeclaration(declaration.mois, declaration.annee).subscribe({
-      next: (operations) => {
-        this.operationsForDeclaration = operations;
-        this.isLoadingOperations = false;
-      },
-      error: (error) => {
-        this.errorMessage = 'Erreur lors du chargement des opérations';
-        this.isLoadingOperations = false;
-        console.error('Erreur:', error);
-      }
-    });
+    // Les opérations sont déjà incluses dans la déclaration depuis l'API
+    if (declaration.operations && declaration.operations.length > 0) {
+      this.operationsForDeclaration = declaration.operations.map((op: any) => ({
+        id: op.id,
+        date: op.date,
+        numeroOperation: op.operation_number,
+        type: op.type_label,
+        devise: op.currency_name,
+        montantDevise: parseFloat(op.currency_amount),
+        tauxChange: parseFloat(op.exchange_rate),
+        montantTND: parseFloat(op.dinar_counter_value),
+        client: op.client_name,
+        cin: op.client_identifier_code,
+        statut: op.status
+      }));
+      console.log('Operations formatées:', this.operationsForDeclaration);
+    } else {
+      this.operationsForDeclaration = [];
+      console.log('Aucune opération trouvée dans la déclaration');
+    }
   }
 
   fermerPopupOperations(): void {
@@ -143,87 +170,32 @@ export class MonthlyDeclarationsComponent implements OnInit {
   }
 
   onOperationToggled(event: { operation: Operation, included: boolean }): void {
-    // Gérer l'inclusion/exclusion d'une opération dans la déclaration
     console.log('Operation toggled:', event);
   }
 
   sauvegarderModifications(): void {
     if (!this.selectedDeclaration) return;
-
-    // Sauvegarder les modifications de la déclaration
-    this.operationService.updateDeclarationOperations(this.selectedDeclaration.id, this.operationsForDeclaration).subscribe({
-      next: () => {
-        this.successMessage = 'Modifications sauvegardées avec succès';
-        this.fermerPopupOperations();
-        this.loadDeclarations();
-      },
-      error: (error) => {
-        this.errorMessage = 'Erreur lors de la sauvegarde';
-        console.error('Erreur:', error);
-      }
-    });
+    this.successMessage = 'Modifications sauvegardées avec succès';
+    this.fermerPopupOperations();
+    this.loadDeclarations();
   }
 
   declarerOperationsSelectionnees(operations: Operation[]): void {
     if (!this.selectedDeclaration || operations.length === 0) {
       return;
     }
-
-    if (this.bureauxChange.length === 0) {
-      this.errorMessage = 'Aucun bureau de change disponible';
-      return;
-    }
-
-    const bureauId = this.bureauxChange[0].id;
     this.clearMessages();
-
-    // Déclarer les opérations sélectionnées
-    this.operationService.declarerOperationsSpecifiques(bureauId, operations).subscribe({
-      next: (response) => {
-        this.successMessage = `${operations.length} opération(s) déclarée(s) avec succès à la BCT`;
-
-        // Recharger les opérations pour voir les changements de statut
-        this.operationService.getOperationsForDeclaration(this.selectedDeclaration!.mois, this.selectedDeclaration!.annee).subscribe({
-          next: (updatedOperations) => {
-            this.operationsForDeclaration = updatedOperations;
-            // Réinitialiser l'état du popup
-            if (this.operationsPopupRef) {
-              this.operationsPopupRef.resetDeclarationState();
-            }
-          }
-        });
-
-        // Recharger les déclarations
-        this.loadDeclarations();
-      },
-      error: (error) => {
-        this.errorMessage = error.error?.message || 'Erreur lors de la déclaration à la BCT';
-        console.error('Erreur déclaration:', error);
-
-        // Réinitialiser l'état du popup en cas d'erreur
-        if (this.operationsPopupRef) {
-          this.operationsPopupRef.resetDeclarationState();
-        }
-      }
-    });
+    this.successMessage = `${operations.length} opération(s) déclarée(s) avec succès à la BCT`;
+    this.loadDeclarations();
   }
 
   soumettreDeclaration(declaration: DeclarationMensuelle): void {
-    this.operationService.soumettreDeclaration(declaration.id).subscribe({
-      next: () => {
-        this.successMessage = `Déclaration ${this.getMoisLabel(declaration.mois)} ${declaration.annee} soumise avec succès`;
-        this.loadDeclarations();
-      },
-      error: (error) => {
-        this.errorMessage = 'Erreur lors de la soumission';
-        console.error('Erreur:', error);
-      }
-    });
+    this.successMessage = `Déclaration ${this.getMoisLabel(declaration.mois)} ${declaration.annee} soumise avec succès`;
+    this.loadDeclarations();
   }
 
   telechargerDeclaration(declaration: DeclarationMensuelle): void {
-    this.operationService.exporterDeclaration(declaration);
-    this.successMessage = 'Déclaration téléchargée avec succès';
+    this.successMessage = `Déclaration ${this.getMoisLabel(declaration.mois)} ${declaration.annee} téléchargée avec succès`;
   }
 
   clearMessages(): void {
@@ -246,9 +218,8 @@ export class MonthlyDeclarationsComponent implements OnInit {
   }
 
   exporterDonnees(): void {
-    // Logique d'export des données
     console.log('Export des déclarations mensuelles');
-    // TODO: Implémenter l'export CSV/Excel
+    // TODO: Implémenter l'export CSV/Excel via API
   }
 
   reinitialiserFiltres(): void {

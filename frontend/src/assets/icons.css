@@ -1,0 +1,99 @@
+/* Icônes pour l'application Bridge */
+
+/* Navigation Icons */
+.icon-dashboard::before { content: "📊"; }
+.icon-bank::before { content: "🏦"; }
+.icon-calendar::before { content: "📅"; }
+.icon-upload::before { content: "📤"; }
+.icon-list::before { content: "📋"; }
+.icon-building::before { content: "🏢"; }
+.icon-plus::before { content: "➕"; }
+.icon-users::before { content: "👥"; }
+.icon-user::before { content: "👤"; }
+.icon-user-plus::before { content: "👤➕"; }
+.icon-user-check::before { content: "👤✅"; }
+.icon-user-x::before { content: "👤❌"; }
+
+/* Action Icons */
+.icon-logout::before { content: "🚪"; }
+.icon-menu::before { content: "☰"; }
+.icon-bell::before { content: "🔔"; }
+.icon-settings::before { content: "⚙️"; }
+.icon-edit::before { content: "✏️"; }
+.icon-trash::before { content: "🗑️"; }
+.icon-eye::before { content: "👁️"; }
+.icon-download::before { content: "⬇️"; }
+.icon-refresh::before { content: "🔄"; }
+.icon-x::before { content: "❌"; }
+.icon-check::before { content: "✅"; }
+.icon-alert::before { content: "⚠️"; }
+.icon-search::before { content: "🔍"; }
+
+/* Status Icons */
+.icon-check-circle::before { content: "✅"; }
+.icon-pause-circle::before { content: "⏸️"; }
+.icon-play::before { content: "▶️"; }
+.icon-pause::before { content: "⏸️"; }
+
+/* Navigation Icons */
+.icon-chevron-left::before { content: "◀"; }
+.icon-chevron-right::before { content: "▶"; }
+
+/* Financial Icons */
+.icon-calculator::before { content: "🧮"; }
+.icon-arrow-up::before { content: "⬆️"; }
+.icon-arrow-down::before { content: "⬇️"; }
+
+/* Security Icons */
+.icon-shield::before { content: "🛡️"; }
+
+/* Base icon styles */
+[class*="icon-"] {
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  text-rendering: auto;
+  line-height: 1;
+}
+
+/* Icon sizes */
+.icon-sm {
+  font-size: 0.875rem;
+}
+
+.icon-md {
+  font-size: 1rem;
+}
+
+.icon-lg {
+  font-size: 1.25rem;
+}
+
+.icon-xl {
+  font-size: 1.5rem;
+}
+
+/* Icon colors */
+.icon-primary {
+  color: #1e3a8a;
+}
+
+.icon-secondary {
+  color: #3b82f6;
+}
+
+.icon-success {
+  color: #10b981;
+}
+
+.icon-warning {
+  color: #f59e0b;
+}
+
+.icon-danger {
+  color: #ef4444;
+}
+
+.icon-muted {
+  color: #6b7280;
+}
