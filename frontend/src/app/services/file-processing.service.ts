@@ -28,15 +28,15 @@ export class FileProcessingService {
     // Simuler le traitement du fichier
     return new Observable(observer => {
       const reader = new FileReader();
-      
+
       reader.onload = (e) => {
         try {
           const contenu = e.target?.result as string;
           const resultat = this.analyserContenuFichier(contenu, fichierDeclaration);
-          
+
           // Stocker le fichier traité
           this.fichiersStockes.push(resultat.fichier);
-          
+
           observer.next(resultat);
           observer.complete();
         } catch (error) {
@@ -106,7 +106,7 @@ export class FileProcessingService {
     // Vérifier l'en-tête (première ligne)
     const entete = lignes[0].split(',');
     const entetesAttendus = ['Date', 'Type', 'Devise', 'Montant Devise', 'Taux Change', 'Montant TND', 'Client', 'CIN', 'Numéro Opération'];
-    
+
     if (!this.verifierEntetes(entete, entetesAttendus)) {
       avertissements.push('Format d\'en-tête non standard détecté');
     }
@@ -212,8 +212,9 @@ export class FileProcessingService {
     const operation: Operation = {
       id: this.generateId(),
       date,
-      type: type as 'ACHAT' | 'VENTE',
+      type: this.convertToNewOperationType(type),
       devise: devise as 'EUR' | 'USD' | 'GBP' | 'CHF',
+      deviseCode: this.getDeviseCode(devise),
       montantDevise,
       tauxChange,
       montantTND,
@@ -221,7 +222,9 @@ export class FileProcessingService {
       clientCIN,
       clientNationalite: 'Tunisienne',
       bureauChangeId,
+      caissierId: 'CAISSIER01',
       numeroOperation: numeroOperation || `IMP-${Date.now()}-${numeroLigne}`,
+      coupures: '', // TODO: Should be provided from actual data source
       statut: 'EN_ATTENTE',
       createdAt: new Date(),
       updatedAt: new Date()
@@ -232,7 +235,7 @@ export class FileProcessingService {
 
   // Vérifier les en-têtes du fichier
   private verifierEntetes(entetes: string[], entetesAttendus: string[]): boolean {
-    return entetesAttendus.every(enteteAttendu => 
+    return entetesAttendus.every(enteteAttendu =>
       entetes.some(entete => entete.toLowerCase().includes(enteteAttendu.toLowerCase()))
     );
   }
@@ -289,4 +292,26 @@ export class FileProcessingService {
   private generateId(): string {
     return Date.now().toString(36) + Math.random().toString(36).substr(2);
   }
+
+  private convertToNewOperationType(oldType: string): 'A0' | 'A1' | 'A2' | 'V0' | 'V1' | 'V2' | 'V3' {
+    // Convert old ACHAT/VENTE types to new BCT 2025 types
+    if (oldType === 'ACHAT') {
+      return 'A0'; // Default to A0 for client purchases
+    } else if (oldType === 'VENTE') {
+      return 'V0'; // Default to V0 for client sales
+    }
+    return 'A0'; // Default fallback
+  }
+
+  private getDeviseCode(devise: string): string {
+    const codes: { [key: string]: string } = {
+      'EUR': '978',
+      'USD': '840',
+      'GBP': '826',
+      'CHF': '756'
+    };
+    return codes[devise] || '978';
+  }
+
+
 }

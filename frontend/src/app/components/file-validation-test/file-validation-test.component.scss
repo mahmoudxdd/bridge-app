@@ -102,6 +102,66 @@
     }
   }
 
+  // Section des boutons d'action
+  .action-buttons-section {
+    margin: 20px;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    align-items: center;
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-weight: 500;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+
+      &.btn-secondary {
+        background: #6c757d;
+        color: white;
+
+        &:hover {
+          background: #5a6268;
+          transform: translateY(-2px);
+        }
+      }
+
+      &.btn-warning {
+        background: #ffc107;
+        color: #212529;
+
+        &:hover {
+          background: #e0a800;
+          transform: translateY(-2px);
+        }
+      }
+
+      &.btn-info {
+        background: #17a2b8;
+        color: white;
+
+        &:hover {
+          background: #138496;
+          transform: translateY(-2px);
+        }
+      }
+
+      i {
+        font-size: 14px;
+      }
+    }
+  }
+
   .upload-section {
     margin-bottom: 30px;
 

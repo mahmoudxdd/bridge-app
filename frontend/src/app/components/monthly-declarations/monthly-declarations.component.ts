@@ -60,7 +60,7 @@ export class MonthlyDeclarationsComponent implements OnInit {
   ];
 
   // Configuration API - UNIQUEMENT API, AUCUNE DONNÉE FICTIVE
-  private apiUrl = 'http://127.0.0.1:8000/api';
+  private apiUrl = 'http://localhost:8000/api';
   private bureauId = 15;
 
   constructor(private http: HttpClient) {

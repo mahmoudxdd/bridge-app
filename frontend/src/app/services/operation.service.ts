@@ -1,14 +1,14 @@
 import { Injectable } from '@angular/core';
-import { Observable, of, map, catchError } from 'rxjs';
+import { Observable, of, map, catchError, throwError } from 'rxjs';
 import { Operation, BureauChange, DeclarationMensuelle, FilterCriteria, StatistiquesOperations } from '../models/operation.model';
-import { FakeApiService } from './fake-api.service';
+import { HttpClient } from '@angular/common/http';
 
 @Injectable({
   providedIn: 'root'
 })
 export class OperationService {
 
-  constructor(private fakeApiService: FakeApiService) { }
+  constructor(private http: HttpClient) { }
 
   // État de chargement pour l'interface utilisateur
   private _isLoading = false;
@@ -26,14 +26,12 @@ export class OperationService {
     this._isLoading = true;
     this._error = null;
 
-    return this.fakeApiService.getOperations(filter).pipe(
-      map(response => {
+    // TODO: Replace with actual HTTP call to backend API
+    // For now, return empty array until backend integration is complete
+    return of([]).pipe(
+      map(operations => {
         this._isLoading = false;
-        if (response.success) {
-          return response.data;
-        } else {
-          throw new Error('Erreur lors du chargement des opérations');
-        }
+        return operations;
       }),
       catchError(error => {
         this._isLoading = false;
@@ -47,14 +45,12 @@ export class OperationService {
     this._isLoading = true;
     this._error = null;
 
-    return this.fakeApiService.getBureauxChange().pipe(
-      map(response => {
+    // TODO: Replace with actual HTTP call to backend API
+    // For now, return empty array until backend integration is complete
+    return of([]).pipe(
+      map(bureaux => {
         this._isLoading = false;
-        if (response.success) {
-          return response.data;
-        } else {
-          throw new Error('Erreur lors du chargement des bureaux de change');
-        }
+        return bureaux;
       }),
       catchError(error => {
         this._isLoading = false;
@@ -79,7 +75,7 @@ export class OperationService {
         // Calcul des répartitions
         operations.forEach(op => {
           stats.repartitionParDevise[op.devise] = (stats.repartitionParDevise[op.devise] || 0) + op.montantTND;
-          if (op.type === 'ACHAT') {
+          if (['A0', 'A1', 'A2'].includes(op.type)) {
             stats.repartitionParType.achat += op.montantTND;
           } else {
             stats.repartitionParType.vente += op.montantTND;
@@ -101,14 +97,11 @@ export class OperationService {
     this._isLoading = true;
     this._error = null;
 
-    return this.fakeApiService.declarerOperationsMensuelle(bureauId, mois, annee).pipe(
-      map(response => {
-        this._isLoading = false;
-        return response;
-      }),
+    // TODO: Replace with actual HTTP call to backend API
+    return throwError(() => new Error('Service non disponible - intégration backend requise')).pipe(
       catchError(error => {
         this._isLoading = false;
-        this._error = error.error || 'Erreur lors de la déclaration';
+        this._error = error.message || 'Erreur lors de la déclaration';
         throw error;
       })
     );
@@ -121,7 +114,8 @@ export class OperationService {
     dateTraitement?: Date,
     success: boolean
   }> {
-    return this.fakeApiService.getStatutDeclaration(declarationId);
+    // TODO: Replace with actual HTTP call to backend API
+    return throwError(() => new Error('Service non disponible - intégration backend requise'));
   }
 
   genererDeclarationMensuelle(bureauChangeId: string, mois: number, annee: number): Observable<DeclarationMensuelle> {
@@ -140,8 +134,8 @@ export class OperationService {
           mois,
           annee,
           operations,
-          totalAchats: operations.filter(op => op.type === 'ACHAT').reduce((sum, op) => sum + op.montantTND, 0),
-          totalVentes: operations.filter(op => op.type === 'VENTE').reduce((sum, op) => sum + op.montantTND, 0),
+          totalAchats: operations.filter(op => ['A0', 'A1', 'A2'].includes(op.type)).reduce((sum, op) => sum + op.montantTND, 0),
+          totalVentes: operations.filter(op => ['V0', 'V1', 'V2', 'V3'].includes(op.type)).reduce((sum, op) => sum + op.montantTND, 0),
           totalOperations: operations.length,
           statut: 'BROUILLON',
           dateCreation: new Date()
@@ -175,7 +169,7 @@ export class OperationService {
         op.type,
         op.devise,
         op.montantDevise.toString(),
-        op.tauxChange.toString(),
+        (op.tauxChange || 0).toString(),
         op.montantTND.toString(),
         op.clientNom,
         op.clientCIN,
@@ -192,14 +186,11 @@ export class OperationService {
     this._isLoading = true;
     this._error = null;
 
-    return this.fakeApiService.getDeclarationsMensuelles(annee).pipe(
-      map(response => {
+    // TODO: Replace with actual HTTP call to backend API
+    return of([]).pipe(
+      map(declarations => {
         this._isLoading = false;
-        if (response.success) {
-          return response.data;
-        } else {
-          throw new Error('Erreur lors du chargement des déclarations');
-        }
+        return declarations;
       }),
       catchError(error => {
         this._isLoading = false;
@@ -213,15 +204,8 @@ export class OperationService {
     this._isLoading = true;
     this._error = null;
 
-    return this.fakeApiService.creerDeclarationMensuelle(bureauId, mois, annee).pipe(
-      map(response => {
-        this._isLoading = false;
-        if (response.success) {
-          return response.data;
-        } else {
-          throw new Error('Erreur lors de la création de la déclaration');
-        }
-      }),
+    // TODO: Replace with actual HTTP call to backend API
+    return throwError(() => new Error('Service non disponible - intégration backend requise')).pipe(
       catchError(error => {
         this._isLoading = false;
         this._error = error.message || 'Erreur de connexion';
@@ -242,15 +226,8 @@ export class OperationService {
     this._isLoading = true;
     this._error = null;
 
-    return this.fakeApiService.updateDeclarationOperations(declarationId, operations).pipe(
-      map(response => {
-        this._isLoading = false;
-        if (response.success) {
-          return response.data;
-        } else {
-          throw new Error('Erreur lors de la mise à jour de la déclaration');
-        }
-      }),
+    // TODO: Replace with actual HTTP call to backend API
+    return throwError(() => new Error('Service non disponible - intégration backend requise')).pipe(
       catchError(error => {
         this._isLoading = false;
         this._error = error.message || 'Erreur de connexion';
@@ -263,15 +240,8 @@ export class OperationService {
     this._isLoading = true;
     this._error = null;
 
-    return this.fakeApiService.soumettreDeclaration(declarationId).pipe(
-      map(response => {
-        this._isLoading = false;
-        if (response.success) {
-          return response.data;
-        } else {
-          throw new Error('Erreur lors de la soumission de la déclaration');
-        }
-      }),
+    // TODO: Replace with actual HTTP call to backend API
+    return throwError(() => new Error('Service non disponible - intégration backend requise')).pipe(
       catchError(error => {
         this._isLoading = false;
         this._error = error.message || 'Erreur de connexion';
@@ -288,14 +258,11 @@ export class OperationService {
     this._isLoading = true;
     this._error = null;
 
-    return this.fakeApiService.declarerOperationsSpecifiques(bureauId, operations).pipe(
-      map(response => {
-        this._isLoading = false;
-        return response;
-      }),
+    // TODO: Replace with actual HTTP call to backend API
+    return throwError(() => new Error('Service non disponible - intégration backend requise')).pipe(
       catchError(error => {
         this._isLoading = false;
-        this._error = error.error || 'Erreur lors de la déclaration';
+        this._error = error.message || 'Erreur lors de la déclaration';
         throw error;
       })
     );

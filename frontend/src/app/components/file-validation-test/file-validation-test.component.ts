@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { catchError } from 'rxjs/operators';
@@ -26,6 +27,7 @@ interface ValidationResult {
     total_warnings: number;
     bureau_code: string;
     declaration_period: string;
+    validation_timestamp?: string;
   };
 }
 
@@ -41,19 +43,22 @@ export class FileValidationTestComponent {
   isValidating = false;
   validationResult: ValidationResult | null = null;
   errorMessage = '';
-  
-  private apiUrl = 'http://127.0.0.1:8000/api';
 
-  constructor(private http: HttpClient) {}
+  private apiUrl = 'http://localhost:8000/api';
+
+  constructor(
+    private http: HttpClient,
+    private router: Router
+  ) {}
 
   onFileSelected(event: any): void {
     const file = event.target.files[0];
-    if (file && file.type === 'application/json') {
+    if (file && (file.type === 'application/json' || file.type === 'application/pdf' || file.name.endsWith('.json') || file.name.endsWith('.pdf'))) {
       this.selectedFile = file;
       this.validationResult = null;
       this.errorMessage = '';
     } else {
-      this.errorMessage = 'Veuillez sélectionner un fichier JSON valide';
+      this.errorMessage = 'Veuillez sélectionner un fichier JSON ou PDF valide';
       this.selectedFile = null;
     }
   }
@@ -68,6 +73,17 @@ export class FileValidationTestComponent {
     this.errorMessage = '';
     this.validationResult = null;
 
+    if (this.selectedFile.name.endsWith('.json')) {
+      this.validateJSONFile();
+    } else if (this.selectedFile.name.endsWith('.pdf')) {
+      this.validatePDFFile();
+    } else {
+      this.isValidating = false;
+      this.errorMessage = 'Format de fichier non supporté';
+    }
+  }
+
+  private validateJSONFile(): void {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
@@ -78,11 +94,51 @@ export class FileValidationTestComponent {
         this.errorMessage = 'Fichier JSON invalide';
       }
     };
-    reader.readAsText(this.selectedFile);
+    reader.readAsText(this.selectedFile!);
+  }
+
+  private validatePDFFile(): void {
+    if (!this.selectedFile) return;
+
+    const formData = new FormData();
+    formData.append('declaration_file', this.selectedFile);
+
+    this.http.post<ValidationResult>(`${this.apiUrl}/declaration/validate-file`, formData)
+      .pipe(
+        catchError(error => {
+          console.error('Erreur validation PDF:', error);
+          this.isValidating = false;
+
+          if (error.status === 422 && error.error) {
+            return of(error.error);
+          }
+
+          return of({
+            is_valid: false,
+            errors: [{
+              field: 'file',
+              message: 'Erreur lors de la validation du fichier PDF',
+              code: 'PDF_VALIDATION_ERROR',
+              severity: 'error'
+            }]
+          } as ValidationResult);
+        })
+      )
+      .subscribe({
+        next: (result) => {
+          this.validationResult = result;
+          this.isValidating = false;
+        },
+        error: (error) => {
+          this.errorMessage = 'Erreur lors de la validation PDF';
+          this.isValidating = false;
+          console.error('Erreur:', error);
+        }
+      });
   }
 
   private callValidationAPI(jsonData: any): void {
-    this.http.post<ValidationResult>(`${this.apiUrl}/bct/test-validate`, jsonData)
+    this.http.post<any>(`${this.apiUrl}/bct/test-simple`, jsonData)
       .pipe(
         catchError(error => {
           console.error('Erreur validation:', error);
@@ -125,8 +181,65 @@ export class FileValidationTestComponent {
       )
       .subscribe({
         next: (result) => {
-          this.validationResult = result;
+          // Convert backend response to ValidationResult format
+          if (result.success && result.validation_result) {
+            const validation = result.validation_result;
+            this.validationResult = {
+              is_valid: validation.is_valid,
+              errors: validation.errors || [],
+              warnings: validation.warnings || [],
+              summary: {
+                total_operations: result.data?.operations_count || 0,
+                total_errors: validation.errors_count || 0,
+                total_warnings: validation.warnings_count || 0,
+                bureau_code: result.data?.bureau_code || '',
+                declaration_period: result.data?.declaration_period || '',
+                validation_timestamp: validation.timestamp
+              }
+            };
+          } else {
+            // Handle error response
+            this.validationResult = {
+              is_valid: false,
+              errors: [{
+                field: 'system',
+                message: result.error || 'Erreur de validation',
+                code: 'VALIDATION_ERROR',
+                severity: 'error'
+              }],
+              warnings: [],
+              summary: {
+                total_operations: 0,
+                total_errors: 1,
+                total_warnings: 0,
+                bureau_code: '',
+                declaration_period: '',
+                validation_timestamp: new Date().toISOString()
+              }
+            };
+          }
+
           this.isValidating = false;
+
+          // Si il y a des erreurs, rediriger vers la page d'erreurs détaillées
+          if (this.validationResult && !this.validationResult.is_valid &&
+              (this.validationResult.errors?.length || 0) > 0) {
+
+            const errorData = {
+              declaration: {
+                period: this.validationResult.summary?.declaration_period || 'Période inconnue',
+                bureau: this.validationResult.summary?.bureau_code || 'Bureau inconnu',
+                total_operations: this.validationResult.summary?.total_operations || 0
+              },
+              errors: this.validationResult.errors || [],
+              warnings: this.validationResult.warnings || [],
+              timestamp: new Date().toISOString()
+            };
+
+            // Rediriger vers la page d'erreurs avec les données
+            const encodedData = encodeURIComponent(JSON.stringify(errorData));
+            this.router.navigate(['/validation-errors'], { queryParams: { data: encodedData } });
+          }
         },
         error: (error) => {
           this.errorMessage = 'Erreur lors de la validation';
@@ -136,69 +249,14 @@ export class FileValidationTestComponent {
       });
   }
 
-  downloadExampleFile(): void {
-    const exampleData = {
-      declaration_period: "122025",
-      bureau_code: "0001",
-      operations: [
-        {
-          header: {
-            record_type: "E",
-            bureau_identifier: "0001",
-            declaration_period: "122025",
-            cash_balance_counter_value: "000000000005500.000",
-            number_of_entries: "00001"
-          },
-          detail: {
-            record_type: "D",
-            bureau_identifier: "0001",
-            cashier_id: "CASH001",
-            operation_date: "15122025000000",
-            currency_amount: "00000000001500.000",
-            currency_code: "978",
-            currency_denominations: "",
-            exchange_rate: "003.66700000",
-            dinar_counter_value: "00000005500.000",
-            operation_type: "A0",
-            authorized_intermediary_for_sale: null,
-            authorized_intermediary_for_domiciliation: null,
-            sale_voucher_ia: null,
-            deposit_voucher_ia: null,
-            account_withdrawal_voucher: null,
-            operation_nature_code_av: null,
-            operation_nature_code_bp: null,
-            bct_authorization_number: null,
-            bct_authorization_date: null,
-            mission_order_number: null,
-            mission_order_date: null,
-            client_identifier_type: "CIN",
-            client_identifier_code: "12345678",
-            client_last_name: "Dupont",
-            client_first_name: "Jean",
-            country_of_origin_code: "FR",
-            client_nationality: "Française",
-            purchase_voucher_number: null,
-            customs_declaration_number: null,
-            customs_declaration_date: null,
-            export_authorization_number: null,
-            initial_sale_voucher: null,
-            initial_sale_intermediary: null,
-            initial_purchase_voucher_nr: null,
-            initial_purchase_intermediary_nr: null
-          }
-        }
-      ]
-    };
-
-    const dataStr = JSON.stringify(exampleData, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'exemple_declaration_bct.json';
-    link.click();
-    URL.revokeObjectURL(url);
+  downloadExampleFile(format: 'json' | 'pdf' = 'json'): void {
+    // TODO: Replace with actual template data from backend API
+    // For now, disable example file download until proper templates are available
+    console.warn('Example file download disabled - no mock data available');
+    alert('Fonctionnalité temporairement désactivée - intégration backend requise');
   }
+
+
 
   getSeverityIcon(severity?: string): string {
     switch (severity) {

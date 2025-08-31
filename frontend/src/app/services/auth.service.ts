@@ -41,10 +41,10 @@ export class AuthService {
   private readonly TOKEN_KEY = 'bridge_auth_token';
   private readonly USER_KEY = 'bridge_user_data';
   private readonly REMEMBER_ME_KEY = 'bridge_remember_me';
-  
+
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
-  
+
   private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
   public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
 
@@ -62,7 +62,11 @@ export class AuthService {
     const userData = this.getStoredUserData();
 
     if (token && userData) {
-      // Vérifier si le token est encore valide en appelant l'API
+      // Restaurer immédiatement l'état d'authentification pour éviter les redirections
+      this.currentUserSubject.next(userData);
+      this.isAuthenticatedSubject.next(true);
+
+      // Vérifier si le token est encore valide en appelant l'API en arrière-plan
       this.validateStoredToken(token, userData);
     }
   }
@@ -136,7 +140,7 @@ export class AuthService {
     }
 
     const headers = new HttpHeaders().set('Authorization', `Bearer ${token}`);
-    
+
     return this.http.post<AuthResponse>(`${this.API_URL}/refresh`, {}, { headers })
       .pipe(
         tap(response => {
@@ -160,7 +164,7 @@ export class AuthService {
     }
 
     const headers = new HttpHeaders().set('Authorization', `Bearer ${token}`);
-    
+
     return this.http.get<AuthResponse>(`${this.API_URL}/me`, { headers })
       .pipe(
         map(response => {
@@ -174,6 +178,10 @@ export class AuthService {
           return throwError(error);
         })
       );
+  }
+
+  getToken(): string | null {
+    return this.getStoredToken();
   }
 
   private handleAuthSuccess(authData: any): void {
@@ -248,13 +256,13 @@ export class AuthService {
 
   private handleError(error: any): Observable<never> {
     let errorMessage = 'Une erreur est survenue';
-    
+
     if (error.error?.message) {
       errorMessage = error.error.message;
     } else if (error.message) {
       errorMessage = error.message;
     }
-    
+
     return throwError(errorMessage);
   }
 

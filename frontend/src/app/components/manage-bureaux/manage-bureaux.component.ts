@@ -55,53 +55,11 @@ export class ManageBureauxComponent implements OnInit {
     this.loading = true;
     this.error = '';
 
-    // Simuler des données pour l'instant
-    setTimeout(() => {
-      this.bureaux = [
-        {
-          id: '1',
-          name: 'Bureau Central Tunis',
-          code: 'BCT001',
-          address: '123 Avenue Habib Bourguiba',
-          city: 'Tunis',
-          phone: '+216 71 123 456',
-          email: 'central@bureau.tn',
-          licenseNumber: 'LIC001',
-          status: 'ACTIVE',
-          createdAt: new Date('2024-01-15'),
-          responsibleName: 'Ahmed Ben Ali'
-        },
-        {
-          id: '2',
-          name: 'Bureau Sfax Centre',
-          code: 'BSF002',
-          address: '456 Rue de la République',
-          city: 'Sfax',
-          phone: '+216 74 987 654',
-          email: 'sfax@bureau.tn',
-          licenseNumber: 'LIC002',
-          status: 'ACTIVE',
-          createdAt: new Date('2024-02-20'),
-          responsibleName: 'Fatma Trabelsi'
-        },
-        {
-          id: '3',
-          name: 'Bureau Sousse Marina',
-          code: 'BSS003',
-          address: '789 Boulevard du 14 Janvier',
-          city: 'Sousse',
-          phone: '+216 73 456 789',
-          email: 'sousse@bureau.tn',
-          licenseNumber: 'LIC003',
-          status: 'SUSPENDED',
-          createdAt: new Date('2024-03-10'),
-          responsibleName: 'Mohamed Gharbi'
-        }
-      ];
-
-      this.applyFilters();
-      this.loading = false;
-    }, 1000);
+    // TODO: Replace with actual HTTP call to backend API
+    // For now, initialize with empty array until backend integration is complete
+    this.bureaux = [];
+    this.applyFilters();
+    this.loading = false;
   }
 
   applyFilters(): void {

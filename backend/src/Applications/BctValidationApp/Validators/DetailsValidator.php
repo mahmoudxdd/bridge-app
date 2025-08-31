@@ -65,15 +65,27 @@ class DetailsValidator
     {
         $errors = [];
 
-        // Champs absolument obligatoires
+        // Champs absolument obligatoires pour toutes les opérations
         $requiredFields = [
             'operation_type' => 'Type d\'opération obligatoire',
             'currency_code' => 'Code devise obligatoire',
-            'currency_amount' => 'Montant en devise obligatoire',
-            'exchange_rate' => 'Taux de change obligatoire',
-            'dinar_counter_value' => 'Contre-valeur en dinars obligatoire',
-            'client_last_name' => 'Nom du client obligatoire'
+            'currency_amount' => 'Montant en devise obligatoire'
         ];
+
+        // Champs conditionnellement obligatoires selon le type d'opération
+        $operationType = $detail['operation_type'] ?? '';
+
+        // Pour A0, V0, V2: taux de change et contre-valeur obligatoires
+        if (in_array($operationType, ['A0', 'V0', 'V2'])) {
+            $requiredFields['exchange_rate'] = 'Taux de change obligatoire';
+            $requiredFields['dinar_counter_value'] = 'Contre-valeur en dinars obligatoire';
+        }
+
+        // Pour A0 et V0: informations client obligatoires (opérations directes)
+        if (in_array($operationType, ['A0', 'V0'])) {
+            $requiredFields['client_last_name'] = 'Nom du client obligatoire pour opérations directes';
+            $requiredFields['client_first_name'] = 'Prénom du client obligatoire pour opérations directes';
+        }
 
         foreach ($requiredFields as $field => $message) {
             if (!isset($detail[$field]) || $detail[$field] === '' || $detail[$field] === null) {
@@ -173,12 +185,13 @@ class DetailsValidator
             return $errors;
         }
 
-        // Format JJMMAAAAhhmmss
-        if (!preg_match('/^(\d{2})(\d{2})(\d{4})(\d{2})(\d{2})(\d{2})$/', $operationDate, $matches)) {
+        // Format BCT 2025: JJ/MM/AAAA hh:mm:ss
+        if (!preg_match('/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/', $operationDate, $matches)) {
             $errors[] = [
                 'field' => "$prefix.operation_date",
-                'message' => 'Format de date invalide (attendu: JJMMAAAAhhmmss)',
-                'code' => 'INVALID_DATE_FORMAT'
+                'message' => 'Format de date invalide',
+                'code' => 'INVALID_DATE_FORMAT',
+                'suggested_fix' => 'Format requis: JJ/MM/AAAA hh:mm:ss (ex: 15/07/2024 14:30:52)'
             ];
             return $errors;
         }
@@ -210,7 +223,7 @@ class DetailsValidator
 
         // Vérifier que la date est dans la période déclarée
         $declarationPeriod = $header['declaration_period'] ?? '';
-        if (preg_match('/^(\d{2})(\d{4})$/', $declarationPeriod, $periodMatches)) {
+        if (preg_match('/^(\d{2})\/(\d{4})$/', $declarationPeriod, $periodMatches)) {
             $declaredMonth = (int)$periodMatches[1];
             $declaredYear = (int)$periodMatches[2];
 

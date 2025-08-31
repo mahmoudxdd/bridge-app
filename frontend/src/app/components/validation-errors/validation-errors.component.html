@@ -73,7 +73,7 @@
         <div class="stat-item total-stat">
           <i class="fas fa-list"></i>
           <div class="stat-content">
-            <span class="stat-number">{{ errorDetails.errors.length }}</span>
+            <span class="stat-number">{{ getTotalErrorsAndWarnings() }}</span>
             <span class="stat-label">Total</span>
           </div>
         </div>
@@ -82,10 +82,10 @@
 
     <!-- Error List -->
     <div class="error-list">
-      <h2>Détail des Erreurs ({{ errorDetails.errors.length }})</h2>
+      <h2>Détail des Erreurs ({{ getTotalErrorsAndWarnings() }})</h2>
       <div class="errors-container">
         <div
-          *ngFor="let error of errorDetails.errors; let i = index"
+          *ngFor="let error of getAllErrorsAndWarnings(); let i = index"
           class="error-item"
           [ngClass]="getSeverityClass(error.severity)"
         >

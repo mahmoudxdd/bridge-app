@@ -18,6 +18,19 @@ class OperationRepository extends ServiceEntityRepository
     }
 
     /**
+     * Trouve toutes les opérations d'un bureau
+     */
+    public function findByBureau(Bureau $bureau): array
+    {
+        return $this->createQueryBuilder('o')
+            ->where('o.bureau = :bureau')
+            ->setParameter('bureau', $bureau)
+            ->orderBy('o.operationDate', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Trouve les opérations par bureau et mois
      */
     public function findByBureauAndMonth(Bureau $bureau, int $year, int $month): array
@@ -86,7 +99,7 @@ class OperationRepository extends ServiceEntityRepository
     public function getMonthlyStats(Bureau $bureau, int $year, int $month): array
     {
         $operations = $this->findByBureauAndMonth($bureau, $year, $month);
-        
+
         $stats = [
             'total_operations' => count($operations),
             'total_achats' => 0,

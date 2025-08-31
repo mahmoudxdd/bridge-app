@@ -20,6 +20,7 @@ interface ValidationErrorDetails {
     total_operations: number;
   };
   errors: ValidationError[];
+  warnings?: ValidationError[];
   timestamp: string;
 }
 
@@ -48,106 +49,25 @@ export class ValidationErrorsComponent implements OnInit {
           console.log('Validation errors data received:', this.errorDetails);
           console.log('Number of errors:', this.errorDetails?.errors?.length || 0);
 
-          // Si aucune erreur n'est présente, charger des données d'exemple pour les tests
+          // Si aucune erreur n'est présente
           if (!this.errorDetails?.errors || this.errorDetails.errors.length === 0) {
-            console.log('No errors found in data, loading mock data for testing');
-            this.loadMockData();
-          } else {
-            this.isLoading = false;
+            console.log('No errors found in data');
           }
+          this.isLoading = false;
         } catch (error) {
           console.error('Erreur lors du parsing des données:', error);
-          this.loadMockData();
+          this.isLoading = false;
         }
       } else {
-        console.log('No data parameter found, loading mock data');
-        this.loadMockData();
+        console.log('No data parameter found');
+        this.isLoading = false;
       }
     });
   }
 
-  private loadMockData(): void {
-    console.log('Loading mock validation error data for testing');
-    // Données d'exemple pour les tests avec détails enrichis
-    this.errorDetails = {
-      declaration: {
-        period: 'Janvier 2025',
-        bureau: '15',
-        total_operations: 5
-      },
-      errors: [
-        {
-          field: 'details[0].operation_type',
-          message: 'Type d\'opération obligatoire',
-          code: 'MISSING_REQUIRED_FIELD',
-          severity: 'error',
-          operation_index: 0,
-          line_number: 18,
-          suggested_fix: 'Utilisez: A0 (achat direct), A1/A2 (achat avec intermédiaire), V0 (vente directe), V1/V2/V3 (vente avec intermédiaire)'
-        },
-        {
-          field: 'details[0].currency_code',
-          message: 'Code devise obligatoire',
-          code: 'MISSING_REQUIRED_FIELD',
-          severity: 'error',
-          operation_index: 0,
-          line_number: 15,
-          suggested_fix: 'Utilisez les codes ISO: 978 (EUR), 840 (USD), 826 (GBP), etc.'
-        },
-        {
-          field: 'details[1].currency_amount',
-          message: 'Montant en devise obligatoire',
-          code: 'MISSING_REQUIRED_FIELD',
-          severity: 'error',
-          operation_index: 1,
-          line_number: 54,
-          suggested_fix: 'Format requis: montant numérique positif avec 3 décimales max (ex: 1500.000)'
-        },
-        {
-          field: 'details[1].exchange_rate',
-          message: 'Taux de change obligatoire',
-          code: 'MISSING_REQUIRED_FIELD',
-          severity: 'error',
-          operation_index: 1,
-          line_number: 56,
-          suggested_fix: 'Format requis: taux avec 8 décimales max (ex: 003.66700000)'
-        },
-        {
-          field: 'details[2].client_last_name',
-          message: 'Nom du client obligatoire',
-          code: 'MISSING_REQUIRED_FIELD',
-          severity: 'error',
-          operation_index: 2,
-          line_number: 88,
-          suggested_fix: 'Nom de famille du client obligatoire (caractères alphabétiques)'
-        },
-        {
-          field: 'details[0].currency_code',
-          message: 'Code devise \'\' non trouvé dans le référentiel BCT',
-          code: 'INVALID_CURRENCY_CODE',
-          severity: 'warning',
-          operation_index: 0,
-          line_number: 15,
-          suggested_fix: 'Vérifiez que le code devise existe dans le référentiel officiel BCT'
-        }
-      ],
-      timestamp: new Date().toISOString()
-    };
-    this.isLoading = false;
-  }
 
-  // Méthode pour forcer l'affichage des vraies erreurs de validation
-  private loadRealErrorsIfAvailable(): void {
-    // Cette méthode sera appelée si des erreurs réelles sont disponibles
-    if (this.errorDetails && this.errorDetails.errors && this.errorDetails.errors.length > 0) {
-      console.log('Real validation errors are available:', this.errorDetails.errors);
-      this.isLoading = false;
-      return;
-    }
 
-    // Sinon, charger les données de test
-    this.loadMockData();
-  }
+
 
   retournerAuxDeclarations(): void {
     this.router.navigate(['/api-declarations']);
@@ -190,7 +110,31 @@ export class ValidationErrorsComponent implements OnInit {
 
   getErrorCount(severity: string): number {
     if (!this.errorDetails) return 0;
-    return this.errorDetails.errors.filter(error => error.severity === severity).length;
+    const errors = this.errorDetails.errors.filter(error => error.severity === severity).length;
+    const warnings = (this.errorDetails.warnings || []).filter(warning => warning.severity === severity).length;
+    return errors + warnings;
+  }
+
+  getTotalErrorsAndWarnings(): number {
+    if (!this.errorDetails) return 0;
+    return (this.errorDetails.errors?.length || 0) + (this.errorDetails.warnings?.length || 0);
+  }
+
+  getAllErrorsAndWarnings(): ValidationError[] {
+    if (!this.errorDetails) return [];
+    const allErrors = [...(this.errorDetails.errors || [])];
+    if (this.errorDetails.warnings) {
+      allErrors.push(...this.errorDetails.warnings.map(w => ({ ...w, severity: w.severity || 'warning' })));
+    }
+    return allErrors.sort((a, b) => {
+      // Sort by operation index first, then by severity (errors before warnings)
+      if (a.operation_index !== b.operation_index) {
+        return (a.operation_index || 0) - (b.operation_index || 0);
+      }
+      if (a.severity === 'error' && b.severity === 'warning') return -1;
+      if (a.severity === 'warning' && b.severity === 'error') return 1;
+      return 0;
+    });
   }
 
   getErrorLocation(error: ValidationError): string {

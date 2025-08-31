@@ -1,108 +1,101 @@
 import { Component, OnInit } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { catchError, map } from 'rxjs/operators';
-import { of } from 'rxjs';
+import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { MonthlyDeclarationsService } from '../../services/monthly-declarations.service';
+import { AuthService, User } from '../../services/auth.service';
+import { catchError, of } from 'rxjs';
 
-interface BctOperationHeader {
-  record_type: string;
-  bureau_identifier: string;
-  declaration_period: string;
-  cash_balance_counter_value: string;
-  number_of_entries: string;
+// Interfaces for monthly declarations
+interface MyDeclarationsResponse {
+  success: boolean;
+  data: MonthlyDeclarationData[];
+  bureau: BureauInfo;
+  total_declarations: number;
+  message?: string;
 }
 
-interface BctOperationDetail {
-  record_type: string;
-  bureau_identifier: string;
-  cashier_id: string;
-  operation_date: string;
-  currency_amount: string;
-  currency_code: string;
-  currency_denominations: string;
-  exchange_rate: string;
-  dinar_counter_value: string;
-  operation_type: string;
-  authorized_intermediary_for_sale: string | null;
-  authorized_intermediary_for_domiciliation: string | null;
-  sale_voucher_ia: string | null;
-  deposit_voucher_ia: string | null;
-  account_withdrawal_voucher: string | null;
-  operation_nature_code_av: string | null;
-  operation_nature_code_bp: string | null;
-  bct_authorization_number: string | null;
-  bct_authorization_date: string | null;
-  mission_order_number: string | null;
-  mission_order_date: string | null;
-  client_identifier_type: string;
-  client_identifier_code: string;
-  client_last_name: string;
-  client_first_name: string | null;
-  country_of_origin_code: string;
-  client_nationality: string;
-  purchase_voucher_number: string | null;
-  customs_declaration_number: string | null;
-  customs_declaration_date: string | null;
-  export_authorization_number: string | null;
-  initial_sale_voucher: string | null;
-  initial_sale_intermediary: string | null;
-  initial_purchase_voucher_nr: string | null;
-  initial_purchase_intermediary_nr: string | null;
-}
-
-interface BctOperation {
-  header: BctOperationHeader;
-  detail: BctOperationDetail;
-  display: {
-    id: number;
-    date: string;
-    numeroOperation: string;
-    type: string;
-    devise: string;
-    montantDevise: number;
-    tauxChange: number;
-    montantTND: number;
-    client: string;
-    cin: string;
-    statut: string;
-  };
-}
-
-interface OperationDisplay {
+interface MonthlyDeclarationData {
   id: number;
-  date: string;
-  numeroOperation: string;
-  type: string;
-  devise: string;
-  montantDevise: number;
-  tauxChange: number;
-  montantTND: number;
-  client: string;
-  cin: string;
-  statut: string;
-}
-
-interface ValidationError {
-  field?: string;
-  message: string;
-  code?: string;
-}
-
-interface DeclarationMensuelle {
-  year: number;
+  declaration_period: string;
   month: number;
+  year: number;
   month_name: string;
+  status: string;
   total_operations: number;
   total_achats: number;
   total_ventes: number;
   total_amount_achats: number;
   total_amount_ventes: number;
-  status: string;
   date_creation: string;
-  date_submission: string | null;
-  operations: BctOperation[];
+  date_submission?: string;
+  date_validation?: string;
+  operations_count: number;
+}
+
+interface BureauInfo {
+  id: number;
+  code: string;
+  name: string;
+  license_number?: string;
+  city?: string;
+}
+
+interface DeclarationOperationsResponse {
+  success: boolean;
+  data: {
+    declaration: any;
+    operations: OperationData[];
+  };
+  total_operations: number;
+  message?: string;
+}
+
+interface OperationData {
+  id: number;
+  operation_type: string;
+  operation_date: string;
+  currency_code: string;
+  currency_amount: number;
+  exchange_rate?: number;
+  dinar_counter_value: number;
+  client_first_name?: string;
+  client_last_name?: string;
+  client_identifier_code?: string;
+  cashier_id?: string;
+  currency_denominations?: string;
+  purchase_voucher_number?: string;
+  sale_voucher_ia?: string;
+  operation_nature_code_av?: string;
+  created_at: string;
+}
+
+
+
+interface DeclarationFilters {
+  month?: string;
+  year?: string;
+  bureau_id?: string;
+}
+
+
+
+interface OperationFilters {
+  month?: string;
+  year?: string;
+  bureau_id?: string;
+  currency?: string;
+  operation_type?: string;
+  limit?: number;
+  offset?: number;
+}
+
+interface PaginationInfo {
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
 }
 
 @Component({
@@ -110,300 +103,844 @@ interface DeclarationMensuelle {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './api-declarations.component.html',
-  styleUrl: './api-declarations.component.scss'
+  styleUrls: ['./api-declarations.component.scss']
 })
 export class ApiDeclarationsComponent implements OnInit {
-  declarations: DeclarationMensuelle[] = [];
+  // User and authentication
+  currentUser: User | null = null;
+
+  // Data properties
+  monthlyDeclarations: MonthlyDeclarationData[] = [];
+  bureauInfo: BureauInfo | null = null;
+  declarationOperations: OperationData[] = [];
+
+  // UI state
   isLoading = false;
   errorMessage = '';
-
-  // Variables pour le popup des opérations
-  showOperationsPopup = false;
-  selectedDeclaration: DeclarationMensuelle | null = null;
-  operationsForDeclaration: OperationDisplay[] = [];
   isLoadingOperations = false;
+  operationsError = '';
 
-  // Statistiques
+  // Modal state
+  showOperationsModal = false;
+  selectedDeclaration: MonthlyDeclarationData | null = null;
+
+  // BCT Declaration state
+  isDeclaringToBCT = false;
+  showSuccessModal = false;
+  showErrorModal = false;
+  validationSuccessDetails: any = null;
+  validationErrorSummary: any = null;
+  validationErrorData: any = null;
+
+  // Sorting
+  sortField = 'year';
+  sortDirection: 'asc' | 'desc' = 'desc';
+
+
+
+  // New operation form
+  newOperation: any = {
+    operation_type: '',
+    operation_date: '',
+    currency_code: '',
+    exchange_rate: 0,
+    currency_amount: 0,
+    dinar_counter_value: 0,
+    client_identifier_type: '',
+    client_identifier_code: '',
+    client_last_name: '',
+    client_first_name: ''
+  };
+  isCreatingOperation = false;
+
+  // Additional properties for template
+  declarations: any[] = [];
   totalDeclarations = 0;
   declarationsSubmitted = 0;
   declarationsValidated = 0;
   declarationsRejected = 0;
-
-  // Variables pour la déclaration et validation
+  selectedDevise = '';
+  selectedType = '';
+  selectedStatut = '';
+  filteredOperations: any[] = [];
+  operationsForDeclaration: any[] = [];
+  showExportDropdown = false;
   isSubmittingDeclaration = false;
-  showValidationErrorPopup = false;
-  showSuccessPopup = false;
-  validationErrors: ValidationError[] = [];
-  validationErrorMessage = '';
-  bureauId = '15'; // ID du bureau par défaut
 
-  private apiUrl = 'http://127.0.0.1:8000/api';
+
 
   constructor(
-    private http: HttpClient,
-    private router: Router
+    private monthlyDeclarationsService: MonthlyDeclarationsService,
+    private authService: AuthService,
+    private router: Router,
+    private http: HttpClient
   ) {}
 
   ngOnInit(): void {
-    this.chargerDeclarations();
+    this.currentUser = this.authService.currentUserValue;
+    if (this.currentUser) {
+      this.loadMyDeclarations();
+    }
   }
 
-  chargerDeclarations(): void {
-    this.loadDeclarations();
-  }
-
-  loadDeclarations(): void {
+  /**
+   * Load monthly declarations for the current user's bureau
+   */
+  loadMyDeclarations(): void {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.http.get<any>(`${this.apiUrl}/monthly-declarations/test/15`).pipe(
-      map(response => {
+    // Check if user is authenticated
+    if (!this.authService.isAuthenticated) {
+      this.errorMessage = 'Vous devez être connecté pour accéder à cette page';
+      this.isLoading = false;
+      // Redirect to login
+      this.router.navigate(['/login'], { queryParams: { returnUrl: '/api-declarations' } });
+      return;
+    }
+
+    const token = localStorage.getItem('bridge_auth_token');
+    if (!token) {
+      this.errorMessage = 'Token d\'authentification manquant. Veuillez vous reconnecter.';
+      this.isLoading = false;
+      // Redirect to login
+      this.router.navigate(['/login'], { queryParams: { returnUrl: '/api-declarations' } });
+      return;
+    }
+
+    const headers = { 'Authorization': `Bearer ${token}` };
+
+    this.http.get<MyDeclarationsResponse>('http://localhost:8000/api/monthly-declarations/my-declarations', { headers }).subscribe({
+      next: (response) => {
         if (response.success) {
-          return response.data;
+          this.monthlyDeclarations = response.data;
+          this.bureauInfo = response.bureau;
+          console.log('Monthly declarations loaded:', this.monthlyDeclarations);
         } else {
-          throw new Error(response.message || 'Erreur lors du chargement des déclarations');
+          this.errorMessage = response.message || 'Erreur lors du chargement des déclarations';
         }
-      }),
-      catchError(error => {
-        console.error('Erreur API:', error);
-        this.errorMessage = 'Impossible de charger les déclarations depuis l\'API';
-        return of([]);
-      })
-    ).subscribe({
-      next: (declarations: DeclarationMensuelle[]) => {
-        this.declarations = declarations;
-        this.calculateStatistics();
         this.isLoading = false;
       },
-      error: (error: any) => {
-        this.errorMessage = 'Erreur lors du chargement des déclarations';
+      error: (error) => {
+        console.error('Error loading monthly declarations:', error);
+        if (error.status === 401) {
+          this.errorMessage = 'Session expirée. Veuillez vous reconnecter.';
+          this.router.navigate(['/login'], { queryParams: { returnUrl: '/api-declarations' } });
+        } else {
+          this.errorMessage = error.error?.message || 'Erreur lors du chargement des déclarations mensuelles';
+        }
         this.isLoading = false;
-        console.error('Erreur:', error);
       }
     });
   }
 
-  calculateStatistics(): void {
-    this.totalDeclarations = this.declarations.length;
-    this.declarationsSubmitted = this.declarations.filter(d => d.status === 'SOUMISE').length;
-    this.declarationsValidated = this.declarations.filter(d => d.status === 'VALIDEE').length;
-    this.declarationsRejected = this.declarations.filter(d => d.status === 'REJETEE').length;
+  /**
+   * Open operations modal for a declaration
+   */
+  openOperationsModal(declaration: MonthlyDeclarationData): void {
+    this.selectedDeclaration = declaration;
+    this.showOperationsModal = true;
+    this.loadDeclarationOperations(declaration.id);
   }
 
-  ouvrirOperations(declaration: DeclarationMensuelle): void {
-    this.selectedDeclaration = declaration;
-    this.isLoadingOperations = false;
-    this.showOperationsPopup = true;
+  /**
+   * Close operations modal
+   */
+  closeOperationsModal(): void {
+    this.showOperationsModal = false;
+    this.selectedDeclaration = null;
+    this.declarationOperations = [];
+    this.operationsError = '';
+  }
 
-    // Les opérations sont déjà incluses dans la déclaration depuis l'API au format BCT
-    if (declaration.operations && declaration.operations.length > 0) {
-      this.operationsForDeclaration = declaration.operations.map((bctOp: BctOperation) => ({
-        id: bctOp.display.id,
-        date: bctOp.display.date,
-        numeroOperation: bctOp.display.numeroOperation,
-        type: bctOp.display.type,
-        devise: bctOp.display.devise,
-        montantDevise: bctOp.display.montantDevise,
-        tauxChange: bctOp.display.tauxChange,
-        montantTND: bctOp.display.montantTND,
-        client: bctOp.display.client,
-        cin: bctOp.display.cin,
-        statut: bctOp.display.statut
-      }));
+  /**
+   * Load operations for a specific declaration
+   */
+  loadDeclarationOperations(declarationId: number): void {
+    this.isLoadingOperations = true;
+    this.operationsError = '';
+
+    const token = localStorage.getItem('bridge_auth_token');
+    if (!token) {
+      this.operationsError = 'Token d\'authentification manquant. Veuillez vous reconnecter.';
+      this.isLoadingOperations = false;
+      return;
+    }
+
+    const headers = { 'Authorization': `Bearer ${token}` };
+
+    this.http.get<DeclarationOperationsResponse>(`http://localhost:8000/api/monthly-declarations/my-declarations/${declarationId}/operations`, { headers }).subscribe({
+      next: (response) => {
+        if (response.success) {
+          this.declarationOperations = response.data.operations;
+          console.log('Operations loaded:', this.declarationOperations);
+        } else {
+          this.operationsError = response.message || 'Erreur lors du chargement des opérations';
+        }
+        this.isLoadingOperations = false;
+      },
+      error: (error) => {
+        console.error('Error loading operations:', error);
+        if (error.status === 401) {
+          this.operationsError = 'Session expirée. Veuillez vous reconnecter.';
+          this.router.navigate(['/login'], { queryParams: { returnUrl: '/api-declarations' } });
+        } else {
+          this.operationsError = error.error?.message || 'Erreur lors du chargement des opérations';
+        }
+        this.isLoadingOperations = false;
+      }
+    });
+  }
+
+  /**
+   * Sort declarations by field
+   */
+  sortBy(field: string): void {
+    if (this.sortField === field) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
-      this.operationsForDeclaration = [];
+      this.sortField = field;
+      this.sortDirection = 'asc';
     }
   }
 
-  fermerPopupOperations(): void {
-    this.showOperationsPopup = false;
-    this.selectedDeclaration = null;
-    this.operationsForDeclaration = [];
+  /**
+   * Get sorted declarations
+   */
+  getSortedDeclarations(): MonthlyDeclarationData[] {
+    return [...this.monthlyDeclarations].sort((a, b) => {
+      let aValue: any = a[this.sortField as keyof MonthlyDeclarationData];
+      let bValue: any = b[this.sortField as keyof MonthlyDeclarationData];
+
+      // Handle date fields
+      if (this.sortField === 'date_creation' || this.sortField === 'date_submission') {
+        aValue = new Date(aValue || 0).getTime();
+        bValue = new Date(bValue || 0).getTime();
+      }
+
+      // Handle numeric fields
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return this.sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+      }
+
+      // Handle string fields
+      const aStr = String(aValue || '').toLowerCase();
+      const bStr = String(bValue || '').toLowerCase();
+
+      if (this.sortDirection === 'asc') {
+        return aStr.localeCompare(bStr);
+      } else {
+        return bStr.localeCompare(aStr);
+      }
+    });
   }
 
+  /**
+   * Get total operations count
+   */
+  getTotalOperations(): number {
+    return this.monthlyDeclarations.reduce((total, declaration) => total + (declaration.total_operations || 0), 0);
+  }
+
+  /**
+   * Get total achats count
+   */
+  getTotalAchats(): number {
+    return this.monthlyDeclarations.reduce((total, declaration) => total + (declaration.total_achats || 0), 0);
+  }
+
+  /**
+   * Get total ventes count
+   */
+  getTotalVentes(): number {
+    return this.monthlyDeclarations.reduce((total, declaration) => total + (declaration.total_ventes || 0), 0);
+  }
+
+  /**
+   * Get total amount
+   */
+  getTotalAmount(): number {
+    return this.monthlyDeclarations.reduce((total, declaration) =>
+      total + (declaration.total_amount_achats || 0) + (declaration.total_amount_ventes || 0), 0);
+  }
+
+  /**
+   * Get status label in French
+   */
+  getStatusLabel(status: string): string {
+    const statusLabels: { [key: string]: string } = {
+      'BROUILLON': 'Brouillon',
+      'SOUMISE': 'Soumise',
+      'VALIDEE': 'Validée',
+      'REJETEE': 'Rejetée'
+    };
+    return statusLabels[status] || status;
+  }
+
+  /**
+   * Get operation type label
+   */
+  getOperationTypeLabel(operationType: string): string {
+    const typeLabels: { [key: string]: string } = {
+      'A0': 'Achat direct',
+      'A1': 'Achat retrait compte',
+      'A2': 'Achat autre bureau',
+      'V0': 'Vente directe',
+      'V1': 'Vente versement compte',
+      'V2': 'Vente intermédiaire',
+      'V3': 'Vente autre bureau'
+    };
+    return typeLabels[operationType] || operationType;
+  }
+
+  /**
+   * Get currency name
+   */
+  getCurrencyName(currencyCode: string): string {
+    const currencies: { [key: string]: string } = {
+      '978': 'Euro',
+      '840': 'Dollar US',
+      '826': 'Livre Sterling',
+      '756': 'Franc Suisse',
+      '392': 'Yen Japonais',
+      '124': 'Dollar Canadien'
+    };
+    return currencies[currencyCode] || currencyCode;
+  }
+
+  /**
+   * Get currency symbol
+   */
+  getCurrencySymbol(currencyCode: string): string {
+    const symbols: { [key: string]: string } = {
+      '978': 'EUR',
+      '840': 'USD',
+      '826': 'GBP',
+      '756': 'CHF',
+      '392': 'JPY',
+      '124': 'CAD'
+    };
+    return symbols[currencyCode] || currencyCode;
+  }
+
+  /**
+   * Format amount with thousand separators
+   */
+  formatAmount(amount: number | string): string {
+    const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+    if (isNaN(num)) return '0';
+    return new Intl.NumberFormat('fr-FR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 3
+    }).format(num);
+  }
+
+  /**
+   * Format date
+   */
+  formatDate(dateString: string): string {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+
+
+
+
+  /**
+   * Get declaration status CSS class
+   */
+  getDeclarationStatusClass(status: string): string {
+    switch (status) {
+      case 'VALIDEE': return 'status-validee';
+      case 'SOUMISE': return 'status-soumise';
+      case 'REJETEE': return 'status-rejetee';
+      case 'BROUILLON': return 'status-brouillon';
+      default: return 'status-unknown';
+    }
+  }
+
+  /**
+   * Get declaration status label
+   */
+  getDeclarationStatusLabel(status: string): string {
+    switch (status) {
+      case 'VALIDEE': return 'Validée';
+      case 'SOUMISE': return 'Soumise';
+      case 'REJETEE': return 'Rejetée';
+      case 'BROUILLON': return 'Brouillon';
+      default: return 'Inconnu';
+    }
+  }
+
+  /**
+   * Get bureau name from declaration
+   */
+  getBureauName(declaration: any): string {
+    return declaration.bureau?.name || 'N/A';
+  }
+
+  /**
+   * Get bureau code from declaration
+   */
+  getBureauCode(declaration: any): string {
+    return declaration.bureau?.code || 'N/A';
+  }
+
+
+
+
+
+  /**
+   * Get operation type label for BCT operations
+   */
+  getBctOperationTypeLabel(operationType: string): string {
+    const labels: { [key: string]: string } = {
+      'A0': 'Achat direct client',
+      'A1': 'Achat retrait compte bancaire',
+      'A2': 'Achat auprès autre bureau',
+      'V0': 'Vente directe client',
+      'V1': 'Vente versement compte bancaire',
+      'V2': 'Vente via autre intermédiaire agréé',
+      'V3': 'Vente au profit autre bureau'
+    };
+    return labels[operationType] || operationType;
+  }
+
+
+
+  /**
+   * Format BCT date for display
+   */
+  formatBctDate(dateString: string): string {
+    // BCT format: "15/07/2024 14:30:52"
+    try {
+      const [datePart, timePart] = dateString.split(' ');
+      const [day, month, year] = datePart.split('/');
+      return `${day}/${month}/${year} ${timePart}`;
+    } catch (error) {
+      return dateString;
+    }
+  }
+
+  /**
+   * Check if operation requires client information
+   */
+  requiresClientInfo(operationType: string): boolean {
+    return ['A0', 'V0'].includes(operationType);
+  }
+
+
+
+
+
+  /**
+   * Get month options for filter
+   */
+  getMonthOptions(): Array<{value: string, label: string}> {
+    return [
+      { value: '', label: 'Tous les mois' },
+      { value: '1', label: 'Janvier' },
+      { value: '2', label: 'Février' },
+      { value: '3', label: 'Mars' },
+      { value: '4', label: 'Avril' },
+      { value: '5', label: 'Mai' },
+      { value: '6', label: 'Juin' },
+      { value: '7', label: 'Juillet' },
+      { value: '8', label: 'Août' },
+      { value: '9', label: 'Septembre' },
+      { value: '10', label: 'Octobre' },
+      { value: '11', label: 'Novembre' },
+      { value: '12', label: 'Décembre' }
+    ];
+  }
+
+  /**
+   * Get year options for filter
+   */
+  getYearOptions(): Array<{value: string, label: string}> {
+    const currentYear = new Date().getFullYear();
+    const years = [];
+    for (let year = currentYear; year >= currentYear - 5; year--) {
+      years.push({ value: year.toString(), label: year.toString() });
+    }
+    return years;
+  }
+
+  /**
+   * Get currency options for filter
+   */
+  getCurrencyOptions(): Array<{value: string, label: string}> {
+    return [
+      { value: '', label: 'Toutes les devises' },
+      { value: '978', label: 'EUR - Euro' },
+      { value: '840', label: 'USD - Dollar US' },
+      { value: '826', label: 'GBP - Livre Sterling' },
+      { value: '756', label: 'CHF - Franc Suisse' },
+      { value: '392', label: 'JPY - Yen Japonais' }
+    ];
+  }
+
+  /**
+   * Get operation type options for filter
+   */
+  getOperationTypeOptions(): Array<{value: string, label: string}> {
+    return [
+      { value: '', label: 'Tous les types' },
+      { value: 'A0', label: 'Achat direct' },
+      { value: 'A1', label: 'Achat banque' },
+      { value: 'A2', label: 'Achat bureau' },
+      { value: 'V0', label: 'Vente directe' },
+      { value: 'V1', label: 'Vente banque' },
+      { value: 'V2', label: 'Vente intermédiaire' },
+      { value: 'V3', label: 'Vente bureau' }
+    ];
+  }
+
+  /**
+   * Load demo declarations when API is not available (if needed)
+   */
+  private loadDemoDeclarations(): void {
+    // This method can be implemented if demo data is needed
+    // For now, we'll rely on the real API
+  }
+
+  /**
+   * Generate demo operations
+   */
+  private generateDemoOperations(count: number): any[] {
+    const operations: any[] = [];
+    const currencies = [
+      { name: 'Euro', code: '978' },
+      { name: 'Dollar US', code: '840' },
+      { name: 'Livre Sterling', code: '826' }
+    ];
+
+    const types = [
+      { label: 'Achat direct', code: 'A0' },
+      { label: 'Vente directe', code: 'V0' },
+      { label: 'Achat banque', code: 'A1' },
+      { label: 'Vente banque', code: 'V1' }
+    ];
+
+    const clients = [
+      'Jean Dupont', 'Marie Martin', 'Ahmed Ben Ali', 'Fatma Trabelsi'
+    ];
+
+    for (let i = 0; i < count; i++) {
+      const currency = currencies[i % currencies.length];
+      const type = types[i % types.length];
+      const client = clients[i % clients.length];
+
+      operations.push({
+        id: `OP-${(i + 1).toString().padStart(6, '0')}`,
+        date: new Date(2025, 0, Math.floor(Math.random() * 30) + 1).toISOString(),
+        operation_number: `OP2025${(i + 1).toString().padStart(4, '0')}`,
+        type_label: type.label,
+        currency_name: currency.name,
+        currency_code: currency.code,
+        currency_amount: 1000 + Math.random() * 5000,
+        exchange_rate: 2.5 + Math.random() * 2,
+        dinar_counter_value: (1000 + Math.random() * 5000) * (2.5 + Math.random() * 2),
+        client_name: client,
+        client_identifier_code: `${Math.floor(Math.random() * 90000000) + 10000000}`,
+        status: Math.random() > 0.2 ? 'VALIDEE' : 'EN_ATTENTE',
+        bureau: {
+          id: `${Math.floor(Math.random() * 10) + 1}`,
+          name: `Bureau ${Math.floor(Math.random() * 10) + 1}`,
+          code: `BC${Math.floor(Math.random() * 100) + 1}`
+        }
+      });
+    }
+
+    return operations;
+  }
+
+  /**
+   * Get CSS class for operation type
+   */
+  getTypeClass(typeLabel: string): string {
+    if (typeLabel.includes('Achat')) {
+      return 'type-achat';
+    } else if (typeLabel.includes('Vente')) {
+      return 'type-vente';
+    }
+    return 'type-default';
+  }
+
+  /**
+   * Get CSS class for operation status
+   */
   getStatusClass(status: string): string {
     switch (status) {
-      case 'BROUILLON': return 'status-draft';
-      case 'SOUMISE': return 'status-submitted';
       case 'VALIDEE': return 'status-validated';
+      case 'EN_ATTENTE': return 'status-pending';
       case 'REJETEE': return 'status-rejected';
-      default: return 'status-draft';
+      case 'DECLAREE': return 'status-declared';
+      default: return 'status-default';
     }
   }
 
-  getStatusLabel(status: string): string {
-    switch (status) {
-      case 'BROUILLON': return 'Brouillon';
-      case 'SOUMISE': return 'Soumise';
-      case 'VALIDEE': return 'Validée';
-      case 'REJETEE': return 'Rejetée';
-      default: return status;
+
+
+  /**
+   * Navigate to operation details
+   */
+  viewOperationDetails(operation: any): void {
+    // For now, just log the operation details
+    console.log('Operation details:', operation);
+    // TODO: Implement operation details modal or navigation
+  }
+
+  /**
+   * Declare monthly declaration to BCT
+   */
+  declareToBC(): void {
+    if (!this.selectedDeclaration) {
+      console.error('No declaration selected');
+      return;
     }
-  }
 
-  formatAmount(amount: number): string {
-    return new Intl.NumberFormat('fr-TN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(amount);
-  }
+    this.isDeclaringToBCT = true;
 
-  // Variables pour le popup des détails BCT
-  showBctDetailsPopup = false;
-  selectedBctOperation: BctOperation | null = null;
+    // Format the declaration data for BCT validation
+    const bctData = this.formatDeclarationForBCT(this.selectedDeclaration, this.declarationOperations);
 
-  ouvrirDetailsBct(operation: OperationDisplay): void {
-    // Trouver l'opération BCT complète correspondante
-    if (this.selectedDeclaration && this.selectedDeclaration.operations) {
-      const bctOperation = this.selectedDeclaration.operations.find(
-        (bctOp: BctOperation) => bctOp.display.id === operation.id
-      );
+    // Call BCT validation API (same as file validation test)
+    this.http.post<any>('http://localhost:8000/api/bct/test-simple', bctData)
+      .pipe(
+        catchError(error => {
+          console.error('BCT validation error:', error);
+          this.isDeclaringToBCT = false;
 
-      if (bctOperation) {
-        this.selectedBctOperation = bctOperation;
-        this.showBctDetailsPopup = true;
-      }
-    }
-  }
+          // Handle 422 validation errors
+          if (error.status === 422 && error.error) {
+            const validationResult = error.error;
+            // Clean error messages
+            if (validationResult.errors) {
+              validationResult.errors = validationResult.errors.map((err: any) => ({
+                ...err,
+                message: this.cleanErrorMessage(err.message),
+                suggested_fix: err.suggested_fix ? this.cleanErrorMessage(err.suggested_fix) : undefined
+              }));
+            }
+            return of(validationResult);
+          }
 
-  fermerPopupDetailsBct(): void {
-    this.showBctDetailsPopup = false;
-    this.selectedBctOperation = null;
-  }
+          // System error
+          return of({
+            is_valid: false,
+            errors: [{
+              field: 'system',
+              message: 'Erreur de communication avec le serveur BCT',
+              code: 'SYSTEM_ERROR',
+              severity: 'error'
+            }],
+            warnings: [],
+            summary: {
+              total_errors: 1,
+              total_operations: 0,
+              total_warnings: 0,
+              bureau_code: '',
+              declaration_period: '',
+              is_complete: false
+            }
+          });
+        })
+      )
+      .subscribe({
+        next: (result) => {
+          this.isDeclaringToBCT = false;
 
-  exporterFormatBct(): void {
-    if (this.selectedDeclaration && this.selectedDeclaration.operations) {
-      const bctData = {
-        declaration_period: `${String(this.selectedDeclaration.month).padStart(2, '0')}${this.selectedDeclaration.year}`,
-        bureau_code: this.selectedDeclaration.operations[0]?.header.bureau_identifier || '',
-        operations: this.selectedDeclaration.operations.map(op => ({
-          header: op.header,
-          detail: op.detail
-        }))
-      };
+          // Handle successful validation response
+          if (result.success && result.validation_result) {
+            const validation = result.validation_result;
 
-      const dataStr = JSON.stringify(bctData, null, 2);
-      const dataBlob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(dataBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `declaration_bct_${this.selectedDeclaration.month_name}_${this.selectedDeclaration.year}.json`;
-      link.click();
-      URL.revokeObjectURL(url);
-    }
-  }
-
-  declarerMois(): void {
-    if (!this.selectedDeclaration) return;
-
-    this.isSubmittingDeclaration = true;
-    this.validationErrors = [];
-    this.validationErrorMessage = '';
-
-    // Appel API de validation BCT réel
-    this.validerDeclarationBCT(this.selectedDeclaration)
-      .then((result) => {
-        this.isSubmittingDeclaration = false;
-
-        if (result.is_valid) {
-          // Succès - mettre à jour le statut et afficher le popup de succès
-          this.selectedDeclaration!.status = 'DECLAREE';
-          this.showSuccessPopup = true;
-
-          // Recharger les données pour refléter le changement
-          this.chargerDeclarations();
-        } else {
-          // Erreur de validation - afficher les erreurs
-          console.log('Validation errors received:', result.errors);
-          this.validationErrors = result.errors || [];
-          this.validationErrorMessage = 'La déclaration contient des erreurs de validation BCT';
-          this.showValidationErrorPopup = true;
+            if (validation.is_valid) {
+              // Show success modal
+              this.validationSuccessDetails = {
+                period: this.selectedDeclaration?.declaration_period,
+                bureau: this.bureauInfo?.name || 'Bureau inconnu',
+                operations_count: result.data?.operations_count || this.declarationOperations.length,
+                timestamp: new Date().toISOString()
+              };
+              this.showSuccessModal = true;
+            } else {
+              // Show error modal and prepare error data
+              this.handleValidationErrors(validation, result.data);
+            }
+          } else if (!result.is_valid) {
+            // Direct validation result (error case)
+            this.handleValidationErrors(result, {
+              declaration_period: this.selectedDeclaration?.declaration_period,
+              bureau_code: this.bureauInfo?.code || 'UNKNOWN',
+              operations_count: this.declarationOperations.length
+            });
+          } else {
+            // Unexpected response format
+            this.validationErrorSummary = {
+              errors_count: 1,
+              warnings_count: 0
+            };
+            this.showErrorModal = true;
+          }
+        },
+        error: (error) => {
+          this.isDeclaringToBCT = false;
+          console.error('Unexpected error:', error);
+          this.validationErrorSummary = {
+            errors_count: 1,
+            warnings_count: 0
+          };
+          this.showErrorModal = true;
         }
-      })
-      .catch(() => {
-        this.isSubmittingDeclaration = false;
-        this.validationErrorMessage = 'Erreur de connexion au serveur BCT';
-        this.showValidationErrorPopup = true;
       });
   }
 
-  private validerDeclarationBCT(declaration: DeclarationMensuelle): Promise<{
-    is_valid: boolean;
-    errors?: ValidationError[];
-    warnings?: ValidationError[];
-    summary?: any;
-  }> {
-    return new Promise((resolve, reject) => {
-      if (!declaration || !declaration.operations) {
-        reject(new Error('Déclaration invalide'));
-        return;
-      }
-
-      // Construire les données au format BCT pour la validation
-      const bctData = {
-        declaration_period: `${String(declaration.month).padStart(2, '0')}${declaration.year}`,
-        bureau_code: this.bureauId.padStart(4, '0'),
-        operations: declaration.operations.map(operation => ({
-          header: operation.header,
-          detail: operation.detail
-        }))
-      };
-
-      // Appel à l'API de validation BCT
-      this.http.post<any>(`${this.apiUrl}/bct/test-validate`, bctData)
-        .pipe(
-          catchError(error => {
-            console.error('Erreur validation BCT:', error);
-            return of({
-              is_valid: false,
-              errors: [{
-                field: 'system',
-                message: 'Erreur de communication avec le serveur BCT',
-                code: 'SYSTEM_ERROR'
-              }]
-            });
-          })
-        )
-        .subscribe({
-          next: (response) => resolve(response),
-          error: (error) => reject(error)
-        });
-    });
+  /**
+   * Format declaration data for BCT validation API
+   */
+  private formatDeclarationForBCT(declaration: MonthlyDeclarationData, operations: any[]): any {
+    return {
+      declaration_period: declaration.declaration_period,
+      bureau_code: this.bureauInfo?.code || 'UNKNOWN',
+      operations: operations.map((op, index) => ({
+        detail: {
+          operation_type: op.operation_type ,
+          currency_code: op.currency_code ,
+          currency_amount: parseFloat(op.currency_amount || op.amount || 0).toFixed(3), // BCT expects currency_amount with 3 decimals
+          exchange_rate: parseFloat(op.exchange_rate || 1).toFixed(8), // BCT expects 8 decimal precision
+          amount_tnd: parseFloat(op.dinar_counter_value || op.amount_tnd || 0).toFixed(3),
+          operation_date: op.operation_date || new Date().toISOString(),
+          client_last_name: op.client_last_name || '', // BCT expects client_last_name
+          client_first_name: op.client_first_name || '', // BCT expects client_first_name
+          client_id: op.client_identifier_code || op.client_id || '',
+          cashier_id: op.cashier_id
+        }
+      }))
+    };
   }
 
-  fermerPopupErreurValidation(): void {
-    this.showValidationErrorPopup = false;
-    this.validationErrors = [];
-    this.validationErrorMessage = '';
-  }
+  /**
+   * Handle validation errors
+   */
+  private handleValidationErrors(validation: any, data: any): void {
+    this.validationErrorSummary = {
+      errors_count: validation.errors?.length || 0,
+      warnings_count: validation.warnings?.length || 0
+    };
 
-  fermerPopupSucces(): void {
-    this.showSuccessPopup = false;
-  }
-
-  ouvrirPageErreurs(): void {
-    // Fermer le popup d'erreur
-    this.fermerPopupErreurValidation();
-
-    // Préparer les données d'erreur
-    const errorDetails = {
+    // Prepare error data for validation errors page
+    this.validationErrorData = {
       declaration: {
-        period: `${this.selectedDeclaration?.month_name} ${this.selectedDeclaration?.year}`,
-        bureau: this.bureauId,
-        total_operations: this.selectedDeclaration?.total_operations
+        period: data.declaration_period || this.selectedDeclaration?.declaration_period || 'Période inconnue',
+        bureau: this.bureauInfo?.name || 'Bureau inconnu',
+        total_operations: data.operations_count || this.declarationOperations.length
       },
-      errors: this.validationErrors,
+      errors: validation.errors || [],
+      warnings: validation.warnings || [],
       timestamp: new Date().toISOString()
     };
 
-    console.log('Navigating to validation errors page with data:', errorDetails);
-    console.log('Validation errors count:', this.validationErrors.length);
-
-    // Naviguer vers la page des erreurs avec les données
-    this.router.navigate(['/validation-errors'], {
-      queryParams: {
-        data: encodeURIComponent(JSON.stringify(errorDetails))
-      }
-    });
+    this.showErrorModal = true;
   }
+
+  /**
+   * Clean error message (remove technical details)
+   */
+  private cleanErrorMessage(message: string): string {
+    if (!message) return '';
+
+    // Remove technical prefixes and clean up the message
+    return message
+      .replace(/^[A-Z_]+:\s*/, '') // Remove error codes like "INVALID_FORMAT: "
+      .replace(/\s+/g, ' ') // Normalize whitespace
+      .trim();
+  }
+
+  /**
+   * Close success modal
+   */
+  closeSuccessModal(): void {
+    this.showSuccessModal = false;
+    this.validationSuccessDetails = null;
+  }
+
+  /**
+   * Close error modal
+   */
+  closeErrorModal(): void {
+    this.showErrorModal = false;
+    this.validationErrorSummary = null;
+  }
+
+  /**
+   * View detailed validation errors
+   */
+  viewValidationErrors(): void {
+    if (this.validationErrorData) {
+      const encodedData = encodeURIComponent(JSON.stringify(this.validationErrorData));
+      this.router.navigate(['/validation-errors'], { queryParams: { data: encodedData } });
+    }
+    this.closeErrorModal();
+  }
+
+  /**
+   * Export declarations to CSV
+   */
+  exportToCSV(): void {
+    if (this.monthlyDeclarations.length === 0) {
+      alert('Aucune déclaration à exporter');
+      return;
+    }
+
+    const headers = [
+      'Bureau',
+      'Code Bureau',
+      'Période',
+      'Statut',
+      'Nb Opérations',
+      'Achats',
+      'Ventes',
+      'Montant Achats (TND)',
+      'Montant Ventes (TND)',
+      'Total (TND)'
+    ];
+
+    const csvContent = [
+      headers.join(','),
+      ...this.monthlyDeclarations.map((decl: MonthlyDeclarationData) => [
+        this.bureauInfo?.name || 'N/A',
+        this.bureauInfo?.code || 'N/A',
+        `${decl.month_name} ${decl.year}`,
+        this.getStatusLabel(decl.status),
+        decl.total_operations,
+        decl.total_achats,
+        decl.total_ventes,
+        decl.total_amount_achats,
+        decl.total_amount_ventes,
+        (decl.total_amount_achats || 0) + (decl.total_amount_ventes || 0)
+      ].join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `declarations_mensuelles_${new Date().getFullYear()}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+
+
 }

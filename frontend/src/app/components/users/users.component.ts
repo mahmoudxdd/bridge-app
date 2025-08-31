@@ -80,69 +80,11 @@ export class UsersComponent implements OnInit {
     this.loading = true;
     this.error = '';
 
-    // Simuler des données pour l'instant
-    setTimeout(() => {
-      this.users = [
-        {
-          id: 1,
-          username: 'admin',
-          email: 'admin@bridge.tn',
-          firstName: 'Administrateur',
-          lastName: 'Principal',
-          fullName: 'Administrateur Principal',
-          roles: ['ROLE_CENTRAL_BANK_ADMIN'],
-          isActive: true,
-          lastLoginAt: '2024-01-15T10:30:00Z',
-          bureauName: 'Banque Centrale',
-          lastLoginFormatted: '15/01/2024 10:30'
-        },
-        {
-          id: 2,
-          username: 'bureau_admin_tunis',
-          email: 'admin.tunis@bureau.tn',
-          firstName: 'Ahmed',
-          lastName: 'Ben Ali',
-          fullName: 'Ahmed Ben Ali',
-          roles: ['ROLE_BUREAU_ADMIN'],
-          isActive: true,
-          bureau: { id: 1, name: 'Bureau Central Tunis', code: 'BCT001' },
-          lastLoginAt: '2024-01-14T14:20:00Z',
-          bureauName: 'Bureau Central Tunis',
-          lastLoginFormatted: '14/01/2024 14:20'
-        },
-        {
-          id: 3,
-          username: 'user_sfax',
-          email: 'user.sfax@bureau.tn',
-          firstName: 'Fatma',
-          lastName: 'Trabelsi',
-          fullName: 'Fatma Trabelsi',
-          roles: ['ROLE_USER'],
-          isActive: true,
-          bureau: { id: 2, name: 'Bureau Sfax Centre', code: 'BSF002' },
-          lastLoginAt: '2024-01-13T09:15:00Z',
-          bureauName: 'Bureau Sfax Centre',
-          lastLoginFormatted: '13/01/2024 09:15'
-        },
-        {
-          id: 4,
-          username: 'user_sousse',
-          email: 'user.sousse@bureau.tn',
-          firstName: 'Mohamed',
-          lastName: 'Gharbi',
-          fullName: 'Mohamed Gharbi',
-          roles: ['ROLE_USER'],
-          isActive: false,
-          bureau: { id: 3, name: 'Bureau Sousse Marina', code: 'BSS003' },
-          lastLoginAt: '2024-01-10T16:45:00Z',
-          bureauName: 'Bureau Sousse Marina',
-          lastLoginFormatted: '10/01/2024 16:45'
-        }
-      ];
-
-      this.applyFilters();
-      this.loading = false;
-    }, 1000);
+    // TODO: Replace with actual HTTP call to backend API
+    // For now, initialize with empty array until backend integration is complete
+    this.users = [];
+    this.applyFilters();
+    this.loading = false;
   }
 
   applyFilters(): void {
@@ -239,7 +181,6 @@ export class UsersComponent implements OnInit {
 
       this.closeUserModal();
       // TODO: Implémenter l'appel API réel
-      setTimeout(() => this.loadUsers(), 500);
     }
   }
 
@@ -249,7 +190,6 @@ export class UsersComponent implements OnInit {
       // TODO: Implémenter l'appel API
       console.log(`Toggle status for user: ${user.id}`);
       this.success = `Utilisateur ${user.isActive ? 'désactivé' : 'activé'} avec succès !`;
-      setTimeout(() => this.loadUsers(), 500);
     }
   }
 
@@ -258,7 +198,6 @@ export class UsersComponent implements OnInit {
       // TODO: Implémenter l'appel API
       console.log('Delete user:', user.id);
       this.success = 'Utilisateur supprimé avec succès !';
-      setTimeout(() => this.loadUsers(), 500);
     }
   }
 

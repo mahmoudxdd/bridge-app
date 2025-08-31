@@ -59,7 +59,7 @@ class Operation
     #[ORM\Column(type: 'string', length: 3)]
     private ?string $countryOfOriginCode = null;
 
-    #[ORM\Column(type: 'string', length: 4, nullable: true)]
+    #[ORM\Column(type: 'string', length: 2, nullable: true)]
     private ?string $operationNatureCodeAv = null;
 
     #[ORM\Column(type: 'string', length: 4, nullable: true)]
@@ -118,6 +118,41 @@ class Operation
 
     #[ORM\Column(type: 'string', length: 20, nullable: true)]
     private ?string $initialPurchaseIntermediaryNr = null;
+
+    #[ORM\Column(type: 'string', length: 20, nullable: true)]
+    private ?string $emissionVoucherNumber = null;
+
+    #[ORM\Column(type: 'string', length: 20, nullable: true)]
+    private ?string $transactionReference = null;
+
+    // New fields for BCT 2025 hierarchical structure
+    #[ORM\ManyToOne(targetEntity: MonthlyDeclaration::class, inversedBy: 'operations')]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?MonthlyDeclaration $monthlyDeclaration = null;
+
+    // Header information fields
+    #[ORM\Column(type: 'string', length: 1, nullable: true)]
+    private ?string $headerRecordType = null;
+
+    #[ORM\Column(type: 'string', length: 4, nullable: true)]
+    private ?string $headerOfficeId = null;
+
+    #[ORM\Column(type: 'string', length: 7, nullable: true)]
+    private ?string $headerDeclarationPeriod = null;
+
+    #[ORM\Column(type: 'decimal', precision: 15, scale: 2, nullable: true)]
+    private ?string $headerCounterValueDinars = null;
+
+    #[ORM\Column(type: 'integer', nullable: true)]
+    private ?int $headerNumberOfEntries = null;
+
+    // Detail record type field
+    #[ORM\Column(type: 'string', length: 1, nullable: true)]
+    private ?string $detailRecordType = null;
+
+    // Additional voucher fields that might be missing
+    #[ORM\Column(type: 'string', length: 50, nullable: true)]
+    private ?string $accountDepositVoucher = null;
 
     #[ORM\Column(type: 'datetime_immutable')]
     private ?\DateTimeImmutable $createdAt = null;
@@ -396,6 +431,249 @@ class Operation
     public function setUpdatedAt(?\DateTimeImmutable $updatedAt): static
     {
         $this->updatedAt = $updatedAt;
+        return $this;
+    }
+
+    public function getBctAuthorizationNumber(): ?string
+    {
+        return $this->bctAuthorizationNumber;
+    }
+
+    public function setBctAuthorizationNumber(?string $bctAuthorizationNumber): static
+    {
+        $this->bctAuthorizationNumber = $bctAuthorizationNumber;
+        return $this;
+    }
+
+    public function getBctAuthorizationDate(): ?string
+    {
+        return $this->bctAuthorizationDate;
+    }
+
+    public function setBctAuthorizationDate(?string $bctAuthorizationDate): static
+    {
+        $this->bctAuthorizationDate = $bctAuthorizationDate;
+        return $this;
+    }
+
+    public function getMissionOrderNumber(): ?string
+    {
+        return $this->missionOrderNumber;
+    }
+
+    public function setMissionOrderNumber(?string $missionOrderNumber): static
+    {
+        $this->missionOrderNumber = $missionOrderNumber;
+        return $this;
+    }
+
+    public function getMissionOrderDate(): ?string
+    {
+        return $this->missionOrderDate;
+    }
+
+    public function setMissionOrderDate(?string $missionOrderDate): static
+    {
+        $this->missionOrderDate = $missionOrderDate;
+        return $this;
+    }
+
+    public function getPurchaseVoucherNumber(): ?string
+    {
+        return $this->purchaseVoucherNumber;
+    }
+
+    public function setPurchaseVoucherNumber(?string $purchaseVoucherNumber): static
+    {
+        $this->purchaseVoucherNumber = $purchaseVoucherNumber;
+        return $this;
+    }
+
+    public function getCustomsDeclarationNumber(): ?string
+    {
+        return $this->customsDeclarationNumber;
+    }
+
+    public function setCustomsDeclarationNumber(?string $customsDeclarationNumber): static
+    {
+        $this->customsDeclarationNumber = $customsDeclarationNumber;
+        return $this;
+    }
+
+    public function getCustomsDeclarationDate(): ?string
+    {
+        return $this->customsDeclarationDate;
+    }
+
+    public function setCustomsDeclarationDate(?string $customsDeclarationDate): static
+    {
+        $this->customsDeclarationDate = $customsDeclarationDate;
+        return $this;
+    }
+
+    public function getExportAuthorizationNumber(): ?string
+    {
+        return $this->exportAuthorizationNumber;
+    }
+
+    public function setExportAuthorizationNumber(?string $exportAuthorizationNumber): static
+    {
+        $this->exportAuthorizationNumber = $exportAuthorizationNumber;
+        return $this;
+    }
+
+    public function getInitialSaleVoucher(): ?string
+    {
+        return $this->initialSaleVoucher;
+    }
+
+    public function setInitialSaleVoucher(?string $initialSaleVoucher): static
+    {
+        $this->initialSaleVoucher = $initialSaleVoucher;
+        return $this;
+    }
+
+    public function getInitialSaleIntermediary(): ?string
+    {
+        return $this->initialSaleIntermediary;
+    }
+
+    public function setInitialSaleIntermediary(?string $initialSaleIntermediary): static
+    {
+        $this->initialSaleIntermediary = $initialSaleIntermediary;
+        return $this;
+    }
+
+    public function getInitialPurchaseVoucherNr(): ?string
+    {
+        return $this->initialPurchaseVoucherNr;
+    }
+
+    public function setInitialPurchaseVoucherNr(?string $initialPurchaseVoucherNr): static
+    {
+        $this->initialPurchaseVoucherNr = $initialPurchaseVoucherNr;
+        return $this;
+    }
+
+    public function getInitialPurchaseIntermediaryNr(): ?string
+    {
+        return $this->initialPurchaseIntermediaryNr;
+    }
+
+    public function setInitialPurchaseIntermediaryNr(?string $initialPurchaseIntermediaryNr): static
+    {
+        $this->initialPurchaseIntermediaryNr = $initialPurchaseIntermediaryNr;
+        return $this;
+    }
+
+    public function getEmissionVoucherNumber(): ?string
+    {
+        return $this->emissionVoucherNumber;
+    }
+
+    public function setEmissionVoucherNumber(?string $emissionVoucherNumber): static
+    {
+        $this->emissionVoucherNumber = $emissionVoucherNumber;
+        return $this;
+    }
+
+    public function getTransactionReference(): ?string
+    {
+        return $this->transactionReference;
+    }
+
+    public function setTransactionReference(?string $transactionReference): static
+    {
+        $this->transactionReference = $transactionReference;
+        return $this;
+    }
+
+    // New getter/setter methods for BCT 2025 hierarchical structure
+    public function getMonthlyDeclaration(): ?MonthlyDeclaration
+    {
+        return $this->monthlyDeclaration;
+    }
+
+    public function setMonthlyDeclaration(?MonthlyDeclaration $monthlyDeclaration): static
+    {
+        $this->monthlyDeclaration = $monthlyDeclaration;
+        return $this;
+    }
+
+    public function getHeaderRecordType(): ?string
+    {
+        return $this->headerRecordType;
+    }
+
+    public function setHeaderRecordType(?string $headerRecordType): static
+    {
+        $this->headerRecordType = $headerRecordType;
+        return $this;
+    }
+
+    public function getHeaderOfficeId(): ?string
+    {
+        return $this->headerOfficeId;
+    }
+
+    public function setHeaderOfficeId(?string $headerOfficeId): static
+    {
+        $this->headerOfficeId = $headerOfficeId;
+        return $this;
+    }
+
+    public function getHeaderDeclarationPeriod(): ?string
+    {
+        return $this->headerDeclarationPeriod;
+    }
+
+    public function setHeaderDeclarationPeriod(?string $headerDeclarationPeriod): static
+    {
+        $this->headerDeclarationPeriod = $headerDeclarationPeriod;
+        return $this;
+    }
+
+    public function getHeaderCounterValueDinars(): ?string
+    {
+        return $this->headerCounterValueDinars;
+    }
+
+    public function setHeaderCounterValueDinars(?string $headerCounterValueDinars): static
+    {
+        $this->headerCounterValueDinars = $headerCounterValueDinars;
+        return $this;
+    }
+
+    public function getHeaderNumberOfEntries(): ?int
+    {
+        return $this->headerNumberOfEntries;
+    }
+
+    public function setHeaderNumberOfEntries(?int $headerNumberOfEntries): static
+    {
+        $this->headerNumberOfEntries = $headerNumberOfEntries;
+        return $this;
+    }
+
+    public function getDetailRecordType(): ?string
+    {
+        return $this->detailRecordType;
+    }
+
+    public function setDetailRecordType(?string $detailRecordType): static
+    {
+        $this->detailRecordType = $detailRecordType;
+        return $this;
+    }
+
+    public function getAccountDepositVoucher(): ?string
+    {
+        return $this->accountDepositVoucher;
+    }
+
+    public function setAccountDepositVoucher(?string $accountDepositVoucher): static
+    {
+        $this->accountDepositVoucher = $accountDepositVoucher;
         return $this;
     }
 }

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { CanActivate, CanActivateChild, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 
@@ -8,7 +8,7 @@ import { AuthService } from '../services/auth.service';
   providedIn: 'root'
 })
 export class AuthGuard implements CanActivate, CanActivateChild {
-  
+
   constructor(
     private authService: AuthService,
     private router: Router
@@ -35,10 +35,10 @@ export class AuthGuard implements CanActivate, CanActivateChild {
         if (isAuthenticated) {
           return true;
         }
-        
+
         // Rediriger vers la page de login
-        this.router.navigate(['/login'], { 
-          queryParams: { returnUrl: url } 
+        this.router.navigate(['/login'], {
+          queryParams: { returnUrl: url }
         });
         return false;
       })

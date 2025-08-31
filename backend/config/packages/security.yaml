@@ -39,6 +39,7 @@ security:
         - { path: ^/api/monthly-declarations/test, roles: PUBLIC_ACCESS }
         - { path: ^/api/bct/test-simple, roles: PUBLIC_ACCESS }
         - { path: ^/api/bct/test-validate, roles: PUBLIC_ACCESS }
+        - { path: ^/api/public/bct, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: ROLE_USER }
 
 when@test:

@@ -204,7 +204,7 @@
           </td>
 
           <td class="operation-type">
-            <span class="type-badge" [class.achat]="operation.type === 'ACHAT'" [class.vente]="operation.type === 'VENTE'">
+            <span class="type-badge" [class.achat]="isAchatOperation(operation.type)" [class.vente]="isVenteOperation(operation.type)">
               {{ getTypeLabel(operation.type) }}
             </span>
           </td>

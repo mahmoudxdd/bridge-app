@@ -59,7 +59,7 @@ class CrossValidator
     {
         $errors = [];
         $declaredTotal = (float)($header['counter_value_dinars'] ?? 0);
-        
+
         // Calculer la somme des contre-valeurs des détails
         $actualTotal = 0;
         foreach ($details as $detail) {
@@ -111,7 +111,7 @@ class CrossValidator
 
             if (!empty($cashierId)) {
                 $key = $officeId . '_' . $cashierId . '_' . substr($operationDate, 0, 8); // Date sans heure
-                
+
                 if (isset($cashierIds[$key])) {
                     $errors[] = [
                         'field' => "details[$index].cashier_id",
@@ -144,8 +144,8 @@ class CrossValidator
 
         foreach ($details as $index => $detail) {
             $operationDate = $detail['operation_date'] ?? '';
-            
-            if (preg_match('/^\d{2}(\d{2})(\d{4})\d{6}$/', $operationDate, $dateMatches)) {
+
+            if (preg_match('/^\d{2}\/(\d{2})\/(\d{4}) \d{2}:\d{2}:\d{2}$/', $operationDate, $dateMatches)) {
                 $operationMonth = (int)$dateMatches[1];
                 $operationYear = (int)$dateMatches[2];
 
@@ -184,7 +184,7 @@ class CrossValidator
 
         foreach ($details as $index => $detail) {
             $detailOfficeId = $detail['office_id'] ?? '';
-            
+
             if (!empty($detailOfficeId) && $detailOfficeId !== $headerOfficeId) {
                 $errors[] = [
                     'field' => "details[$index].office_id",
@@ -198,22 +198,31 @@ class CrossValidator
     }
 
     /**
-     * Compare deux dates au format JJMMAAAA ou JJMMAAAAhhmmss
+     * Compare deux dates au format JJ/MM/AAAA hh:mm:ss
      */
     private function compareDates(string $date1, string $date2): int
     {
-        // Extraire la partie date (8 premiers caractères)
-        $dateOnly1 = substr($date1, 0, 8);
-        $dateOnly2 = substr($date2, 0, 8);
+        // Convert BCT 2025 format to comparable format
+        $timestamp1 = $this->convertBctDateToTimestamp($date1);
+        $timestamp2 = $this->convertBctDateToTimestamp($date2);
 
-        // Convertir en format comparable AAAAMMJJ
-        if (preg_match('/^(\d{2})(\d{2})(\d{4})/', $dateOnly1, $matches1) &&
-            preg_match('/^(\d{2})(\d{2})(\d{4})/', $dateOnly2, $matches2)) {
-            
-            $comparable1 = $matches1[3] . $matches1[2] . $matches1[1]; // AAAAMMJJ
-            $comparable2 = $matches2[3] . $matches2[2] . $matches2[1]; // AAAAMMJJ
+        return $timestamp1 <=> $timestamp2;
+    }
 
-            return strcmp($comparable1, $comparable2);
+    /**
+     * Convert BCT 2025 date format to timestamp
+     */
+    private function convertBctDateToTimestamp(string $bctDate): int
+    {
+        if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/', $bctDate, $matches)) {
+            $day = (int)$matches[1];
+            $month = (int)$matches[2];
+            $year = (int)$matches[3];
+            $hour = (int)$matches[4];
+            $minute = (int)$matches[5];
+            $second = (int)$matches[6];
+
+            return mktime($hour, $minute, $second, $month, $day, $year);
         }
 
         return 0;
@@ -232,7 +241,7 @@ class CrossValidator
 
             if (!empty($denominations) && $totalAmount > 0) {
                 $calculatedTotal = $this->calculateDenominationsTotal($denominations);
-                
+
                 if (abs($calculatedTotal - $totalAmount) > 0.01) {
                     $errors[] = [
                         'field' => "details[$index].currency_denominations",
@@ -256,11 +265,11 @@ class CrossValidator
     private function calculateDenominationsTotal(string $denominations): float
     {
         $total = 0;
-        
+
         // Format: "50*10 + 20*5" ou array de coupures
         if (is_string($denominations)) {
             preg_match_all('/(\d+(?:\.\d+)?)\*(\d+)/', $denominations, $matches, PREG_SET_ORDER);
-            
+
             foreach ($matches as $match) {
                 $value = (float)$match[1];
                 $quantity = (int)$match[2];

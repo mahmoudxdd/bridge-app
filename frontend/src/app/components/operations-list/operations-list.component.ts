@@ -85,8 +85,8 @@ export class OperationsListComponent implements OnInit {
     this.filteredOperations = this.operations.filter(operation => {
       const matchesSearch = !this.searchTerm ||
         operation.numeroOperation.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-        operation.clientNom.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-        operation.clientCIN.includes(this.searchTerm);
+        (operation.clientNom?.toLowerCase().includes(this.searchTerm.toLowerCase()) || false) ||
+        (operation.clientCIN?.includes(this.searchTerm) || false);
 
       const matchesDevise = !this.selectedDevise || operation.devise === this.selectedDevise;
       const matchesType = !this.selectedType || operation.type === this.selectedType;
@@ -125,8 +125,24 @@ export class OperationsListComponent implements OnInit {
   }
 
   getTypeLabel(type: string): string {
-    const typeObj = this.typeOptions.find(t => t.value === type);
-    return typeObj ? typeObj.label : type;
+    const typeLabels: { [key: string]: string } = {
+      'A0': 'Achat Client',
+      'A1': 'Encaissement Banque',
+      'A2': 'Encaissement Bureau',
+      'V0': 'Vente Client',
+      'V1': 'Versement Banque',
+      'V2': 'Vente Intermédiaire',
+      'V3': 'Vente Bureau'
+    };
+    return typeLabels[type] || type;
+  }
+
+  isAchatOperation(type: string): boolean {
+    return ['A0', 'A1', 'A2'].includes(type);
+  }
+
+  isVenteOperation(type: string): boolean {
+    return ['V0', 'V1', 'V2', 'V3'].includes(type);
   }
 
   getStatutLabel(statut: string): string {

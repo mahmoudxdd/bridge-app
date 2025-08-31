@@ -1,17 +1,44 @@
 export interface Operation {
   id: string;
   date: Date;
-  type: 'ACHAT' | 'VENTE';
+  type: 'A0' | 'A1' | 'A2' | 'V0' | 'V1' | 'V2' | 'V3'; // BCT 2025 operation types
   devise: 'EUR' | 'USD' | 'GBP' | 'CHF';
+  deviseCode: string; // ISO numeric code (978, 840, etc.)
   montantDevise: number;
-  tauxChange: number;
+  tauxChange?: number; // Optional for some operation types
   montantTND: number;
-  clientNom: string;
-  clientCIN: string;
+  clientNom?: string;
+  clientPrenom?: string;
+  clientCIN?: string;
   clientPasseport?: string;
-  clientNationalite: string;
+  clientCarteSejourNumber?: string;
+  clientNationalite?: string;
   bureauChangeId: string;
+  caissierId: string; // BCT 2025 requirement
   numeroOperation: string;
+  coupures: string; // Format: 100*5+50*2+20*1
+
+  // BCT 2025 specific fields
+  codeNatureAV?: number; // 1-7 for purchases, 8-11 for sales
+  codeNatureBP?: string; // Balance of payments code
+  codePaysOrigine?: string;
+
+  // Conditional fields based on operation type
+  numeroAutorisationBCT?: string;
+  dateAutorisationBCT?: string;
+  numeroOrdreMission?: string;
+  dateOrdreMission?: string;
+  numeroBordereauAchat?: string;
+  numeroBordereauVente?: string;
+  numeroDeclarationDouane?: string;
+  dateDeclarationDouane?: string;
+  intermediaireDomiciliataire?: string;
+  intermediaireVente?: string;
+  bordereauInitialAchat?: string;
+  intermediaireBordereauInitial?: string;
+  numeroBordereauEmission?: string;
+  referenceTransaction?: string;
+
   statut: 'EN_ATTENTE' | 'VALIDEE' | 'DECLAREE' | 'ANNULEE';
   commentaire?: string;
   pieceJustificative?: string;

@@ -8,20 +8,32 @@
         <span class="subtitle">Validez vos fichiers de déclaration au format BCT</span>
       </div>
       <div class="header-actions">
-        <button class="btn btn-secondary" (click)="downloadExampleFile()">
-          <i class="fas fa-download"></i>
-          Télécharger Exemple
+        <button class="btn btn-secondary" (click)="downloadExampleFile('json')">
+          <i class="fas fa-file-code"></i>
+          Exemple JSON
         </button>
-        <button class="btn btn-warning" (click)="exportErrorReport()" *ngIf="validationResult && !validationResult.is_valid">
-          <i class="fas fa-file-export"></i>
-          Exporter Rapport d'Erreurs
-        </button>
-        <button class="btn btn-outline" (click)="resetValidation()" *ngIf="validationResult">
-          <i class="fas fa-redo"></i>
-          Nouveau Test
+        <button class="btn btn-secondary" (click)="downloadExampleFile('pdf')">
+          <i class="fas fa-file-pdf"></i>
+          Exemple PDF
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- Section des boutons d'action -->
+  <div class="action-buttons-section">
+    <button class="btn btn-secondary" (click)="downloadExampleFile('json')">
+      <i class="fas fa-download"></i>
+      Télécharger Exemple
+    </button>
+    <button class="btn btn-warning" (click)="exportErrorReport()" *ngIf="validationResult && !validationResult.is_valid">
+      <i class="fas fa-file-export"></i>
+      Exporter Rapport d'Erreurs
+    </button>
+    <button class="btn btn-info" (click)="resetValidation()" *ngIf="validationResult">
+      <i class="fas fa-redo"></i>
+      Nouveau Test
+    </button>
   </div>
 
   <!-- File Upload Section -->
@@ -31,13 +43,13 @@
         <i class="fas fa-cloud-upload-alt"></i>
       </div>
       <h2>Sélectionnez votre fichier de déclaration</h2>
-      <p>Formats acceptés: JSON (format BCT)</p>
-      
+      <p>Formats acceptés: JSON et PDF (format BCT)</p>
+
       <div class="file-input-wrapper">
-        <input 
-          type="file" 
-          id="fileInput" 
-          accept=".json"
+        <input
+          type="file"
+          id="fileInput"
+          accept=".json,.pdf"
           (change)="onFileSelected($event)"
           class="file-input">
         <label for="fileInput" class="file-input-label">
@@ -81,7 +93,7 @@
           <p>Votre fichier de déclaration est conforme aux standards BCT</p>
         </div>
       </div>
-      
+
       <div class="result-summary" *ngIf="validationResult.summary">
         <h3>Résumé</h3>
         <div class="summary-grid">

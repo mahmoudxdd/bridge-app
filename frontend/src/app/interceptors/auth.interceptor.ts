@@ -39,7 +39,11 @@ function isAuthRequest(url: string): boolean {
   return url.includes('/auth/login') ||
          url.includes('/auth/register') ||
          url.includes('/auth/refresh') ||
-         url.includes('/auth/me');
+         url.includes('/auth/me') ||
+         url.includes('/bct/test-validate') ||
+         url.includes('/bct/validate-test') ||
+         url.includes('/bct/test-simple') ||
+         url.includes('/monthly-declarations/test');
 }
 
 function getStoredToken(): string | null {
