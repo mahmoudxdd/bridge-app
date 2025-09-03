@@ -7,6 +7,7 @@ use App\Repository\BureauRepository;
 use App\Repository\MonthlyDeclarationRepository;
 use App\Repository\OperationRepository;
 use App\Applications\MonthlyDeclarationApp\Services\MonthlyDeclarationApplicationService;
+use App\Applications\MonthlyDeclarationApp\Services\MonthlyDeclarationService;
 use App\Applications\MonthlyDeclarationApp\Services\DeclarationStatusService;
 use App\Applications\MonthlyDeclarationApp\Services\OperationFormattingService;
 use App\Service\PdfGenerationService;
@@ -23,6 +24,7 @@ class MonthlyDeclarationController extends AbstractController
 {
     public function __construct(
         private readonly MonthlyDeclarationApplicationService $monthlyDeclarationApplicationService,
+        private readonly MonthlyDeclarationService $monthlyDeclarationService,
         private readonly BureauRepository $bureauRepository,
         private readonly MonthlyDeclarationRepository $monthlyDeclarationRepository,
         private readonly OperationRepository $operationRepository,
@@ -47,10 +49,10 @@ class MonthlyDeclarationController extends AbstractController
 
             foreach ($bureaux as $bureau) {
                 // Get operations for this bureau using the service
-                $operations = $this->monthlyDeclarationApplicationService->getOperationsForBureau($bureau, $month, $year);
+                $operations = $this->monthlyDeclarationService->getOperationsForBureau($bureau, $month, $year);
 
                 // Calculate statistics using the service
-                $stats = $this->monthlyDeclarationApplicationService->calculateMonthlyStats($operations);
+                $stats = $this->monthlyDeclarationService->calculateMonthlyStats($operations);
 
                 // Format operations for API response
                 $operationsDetails = [];
@@ -576,7 +578,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function getMonthlyDeclarationsForBureau(Bureau $bureau, ?string $month = null, ?string $year = null): array
     {
-        return $this->monthlyDeclarationApplicationService->getMonthlyDeclarationsForBureau($bureau, $month, $year);
+        return $this->monthlyDeclarationService->getMonthlyDeclarationsForBureau($bureau, $month, $year);
     }
 
     /**
@@ -584,7 +586,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function buildMonthlyDeclaration(Bureau $bureau, int $month, string $year, array $operations): array
     {
-        return $this->monthlyDeclarationApplicationService->buildMonthlyDeclaration($bureau, $month, $year, $operations);
+        return $this->monthlyDeclarationService->buildMonthlyDeclaration($bureau, $month, $year, $operations);
     }
 
     /**
@@ -861,7 +863,7 @@ class MonthlyDeclarationController extends AbstractController
             $operations = $this->operationRepository->findByBureauAndMonth($bureau, $year, $month);
 
             // Calculate statistics using the service
-            $stats = $this->monthlyDeclarationApplicationService->calculateMonthlyStats($operations);
+            $stats = $this->monthlyDeclarationService->calculateMonthlyStats($operations);
 
             // Format operations using the service
             $formattedOperations = array_map(function(Operation $operation) {
@@ -892,7 +894,7 @@ class MonthlyDeclarationController extends AbstractController
 
     private function getMonthlyDeclarationsData(Bureau $bureau): array
     {
-        return $this->monthlyDeclarationApplicationService->getMonthlyDeclarationsData($bureau);
+        return $this->monthlyDeclarationService->getMonthlyDeclarationsData($bureau);
     }
 
 
@@ -906,7 +908,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function getOperationsForBureau($bureau, $month = null, $year = null): array
     {
-        return $this->monthlyDeclarationApplicationService->getOperationsForBureau($bureau, $month, $year);
+        return $this->monthlyDeclarationService->getOperationsForBureau($bureau, $month, $year);
     }
 
     /**
@@ -1179,7 +1181,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function getDeclarationStatusForMonth($bureau, $month = null, $year = null): string
     {
-        return $this->monthlyDeclarationApplicationService->getDeclarationStatusForMonth($bureau, $month, $year);
+        return $this->monthlyDeclarationService->getDeclarationStatusForMonth($bureau, $month, $year);
     }
 
     /**
