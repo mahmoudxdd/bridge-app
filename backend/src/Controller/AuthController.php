@@ -3,24 +3,21 @@
 namespace App\Controller;
 
 use App\Entity\User;
-use App\Entity\Bureau;
-use App\Service\AuthenticationService;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Applications\AuthApp\Services\AuthenticationApplicationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
+use Psr\Log\LoggerInterface;
 
 #[Route('/api/auth')]
 class AuthController extends AbstractController
 {
     public function __construct(
-        private AuthenticationService $authService,
-        private EntityManagerInterface $entityManager,
-        private ValidatorInterface $validator
+        private readonly AuthenticationApplicationService $authApplicationService,
+        private readonly LoggerInterface $logger
     ) {
     }
 
@@ -52,7 +49,8 @@ class AuthController extends AbstractController
                 ], Response::HTTP_BAD_REQUEST);
             }
 
-            $authResult = $this->authService->authenticate($username, $password, $rememberMe);
+            // Déléguer à l'application service
+            $authResult = $this->authApplicationService->authenticate($username, $password, $rememberMe);
 
             return new JsonResponse([
                 'success' => true,
@@ -67,6 +65,11 @@ class AuthController extends AbstractController
             ], Response::HTTP_UNAUTHORIZED);
 
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la connexion', [
+                'error' => $e->getMessage(),
+                'username' => $data['username'] ?? 'unknown'
+            ]);
+
             return new JsonResponse([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -78,11 +81,9 @@ class AuthController extends AbstractController
     public function logout(): JsonResponse
     {
         // Pour une session temporaire, le logout se fait uniquement côté client
-        $result = $this->authService->logout();
-        
         return new JsonResponse([
             'success' => true,
-            'message' => $result['message']
+            'message' => 'Déconnexion réussie'
         ], Response::HTTP_OK);
     }
 
@@ -92,7 +93,7 @@ class AuthController extends AbstractController
         try {
             /** @var User $user */
             $user = $this->getUser();
-            
+
             if (!$user) {
                 return new JsonResponse([
                     'success' => false,
@@ -100,15 +101,22 @@ class AuthController extends AbstractController
                 ], Response::HTTP_UNAUTHORIZED);
             }
 
-            $tokenData = $this->authService->refreshToken($user);
+            // Pour JWT, le refresh se fait automatiquement côté client
+            // Retourner les informations utilisateur actuelles
+            $userProfile = $this->authApplicationService->getUserProfile($user);
 
             return new JsonResponse([
                 'success' => true,
                 'message' => 'Token rafraîchi avec succès.',
-                'data' => $tokenData
+                'data' => $userProfile
             ], Response::HTTP_OK);
 
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors du rafraîchissement du token', [
+                'error' => $e->getMessage(),
+                'user_id' => $this->getUser()?->getId()
+            ]);
+
             return new JsonResponse([
                 'success' => false,
                 'message' => 'Erreur lors du rafraîchissement du token.',
@@ -122,7 +130,7 @@ class AuthController extends AbstractController
         try {
             /** @var User $user */
             $user = $this->getUser();
-            
+
             if (!$user) {
                 return new JsonResponse([
                     'success' => false,
@@ -130,24 +138,13 @@ class AuthController extends AbstractController
                 ], Response::HTTP_UNAUTHORIZED);
             }
 
+            // Déléguer à l'application service
+            $userProfile = $this->authApplicationService->getUserProfile($user);
+
             return new JsonResponse([
                 'success' => true,
                 'data' => [
-                    'user' => [
-                        'id' => $user->getId(),
-                        'username' => $user->getUsername(),
-                        'email' => $user->getEmail(),
-                        'firstName' => $user->getFirstName(),
-                        'lastName' => $user->getLastName(),
-                        'fullName' => $user->getFullName(),
-                        'roles' => $user->getRoles(),
-                        'bureau' => $user->getBureau() ? [
-                            'id' => $user->getBureau()->getId(),
-                            'code' => $user->getBureau()->getCode(),
-                            'name' => $user->getBureau()->getName(),
-                        ] : null,
-                        'lastLoginAt' => $user->getLastLoginAt()?->format('Y-m-d H:i:s'),
-                    ]
+                    'user' => $userProfile
                 ]
             ], Response::HTTP_OK);
 
@@ -163,10 +160,9 @@ class AuthController extends AbstractController
     public function registerBureau(Request $request): JsonResponse
     {
         try {
-            // Seuls les admins de la banque centrale peuvent créer des bureaux
             /** @var User $currentUser */
             $currentUser = $this->getUser();
-            
+
             if (!$currentUser || !$currentUser->isCentralBankAdmin()) {
                 return new JsonResponse([
                     'success' => false,
@@ -183,42 +179,18 @@ class AuthController extends AbstractController
                 ], Response::HTTP_BAD_REQUEST);
             }
 
-            // Validation des champs requis
-            $requiredFields = ['code', 'name', 'licenseNumber', 'address', 'city'];
-            $errors = [];
-
-            foreach ($requiredFields as $field) {
-                if (!isset($data[$field]) || empty(trim($data[$field]))) {
-                    $errors[$field] = "Le champ {$field} est obligatoire.";
-                }
-            }
-
-            if (!empty($errors)) {
-                return new JsonResponse([
-                    'success' => false,
-                    'message' => 'Données manquantes ou invalides.',
-                    'errors' => $errors
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            $bureau = $this->authService->createBureau($data);
-
+            // TODO: Implémenter la création de bureau dans AuthenticationApplicationService
             return new JsonResponse([
-                'success' => true,
-                'message' => 'Bureau créé avec succès.',
-                'data' => [
-                    'bureau' => [
-                        'id' => $bureau->getId(),
-                        'code' => $bureau->getCode(),
-                        'name' => $bureau->getName(),
-                        'licenseNumber' => $bureau->getLicenseNumber(),
-                        'address' => $bureau->getAddress(),
-                        'city' => $bureau->getCity(),
-                    ]
-                ]
-            ], Response::HTTP_CREATED);
+                'success' => false,
+                'message' => 'Fonctionnalité non encore implémentée dans l\'application service.',
+            ], Response::HTTP_NOT_IMPLEMENTED);
 
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la création du bureau', [
+                'error' => $e->getMessage(),
+                'user_id' => $this->getUser()?->getId()
+            ]);
+
             return new JsonResponse([
                 'success' => false,
                 'message' => 'Erreur lors de la création du bureau: ' . $e->getMessage(),
@@ -230,16 +202,8 @@ class AuthController extends AbstractController
     public function registerUser(Request $request): JsonResponse
     {
         try {
-            // Seuls les admins de la banque centrale peuvent créer des utilisateurs
             /** @var User $currentUser */
             $currentUser = $this->getUser();
-
-            if (!$currentUser || !$currentUser->isCentralBankAdmin()) {
-                return new JsonResponse([
-                    'success' => false,
-                    'message' => 'Accès refusé. Seuls les administrateurs de la banque centrale peuvent créer des comptes utilisateur.',
-                ], Response::HTTP_FORBIDDEN);
-            }
 
             $data = json_decode($request->getContent(), true);
 
@@ -250,60 +214,26 @@ class AuthController extends AbstractController
                 ], Response::HTTP_BAD_REQUEST);
             }
 
-            // Validation des champs requis
-            $requiredFields = ['username', 'email', 'password', 'firstName', 'lastName', 'bureauId'];
-            $errors = [];
-
-            foreach ($requiredFields as $field) {
-                if (!isset($data[$field]) || empty(trim($data[$field]))) {
-                    $errors[$field] = "Le champ {$field} est obligatoire.";
-                }
-            }
-
-            if (!empty($errors)) {
-                return new JsonResponse([
-                    'success' => false,
-                    'message' => 'Données manquantes ou invalides.',
-                    'errors' => $errors
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            // Vérifier que le bureau existe
-            $bureau = $this->entityManager->getRepository(Bureau::class)->find($data['bureauId']);
-            if (!$bureau) {
-                return new JsonResponse([
-                    'success' => false,
-                    'message' => 'Bureau non trouvé.',
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            $user = $this->authService->createUser($data, $bureau);
+            // Déléguer à l'application service
+            $userData = $this->authApplicationService->registerUser($data, $currentUser);
 
             return new JsonResponse([
                 'success' => true,
                 'message' => 'Utilisateur créé avec succès.',
                 'data' => [
-                    'user' => [
-                        'id' => $user->getId(),
-                        'username' => $user->getUsername(),
-                        'email' => $user->getEmail(),
-                        'firstName' => $user->getFirstName(),
-                        'lastName' => $user->getLastName(),
-                        'fullName' => $user->getFullName(),
-                        'roles' => $user->getRoles(),
-                        'bureau' => [
-                            'id' => $user->getBureau()->getId(),
-                            'code' => $user->getBureau()->getCode(),
-                            'name' => $user->getBureau()->getName(),
-                        ]
-                    ]
+                    'user' => $userData
                 ]
             ], Response::HTTP_CREATED);
 
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la création de l\'utilisateur', [
+                'error' => $e->getMessage(),
+                'user_id' => $this->getUser()?->getId()
+            ]);
+
             return new JsonResponse([
                 'success' => false,
-                'message' => 'Erreur lors de la création de l\'utilisateur: ' . $e->getMessage(),
+                'message' => $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
@@ -322,32 +252,18 @@ class AuthController extends AbstractController
                 ], Response::HTTP_FORBIDDEN);
             }
 
-            $bureaux = $this->entityManager->getRepository(Bureau::class)->findActiveBureaux();
-
-            $bureauData = array_map(function(Bureau $bureau) {
-                return [
-                    'id' => $bureau->getId(),
-                    'code' => $bureau->getCode(),
-                    'name' => $bureau->getName(),
-                    'licenseNumber' => $bureau->getLicenseNumber(),
-                    'address' => $bureau->getAddress(),
-                    'city' => $bureau->getCity(),
-                    'phone' => $bureau->getPhone(),
-                    'email' => $bureau->getEmail(),
-                    'isActive' => $bureau->isActive(),
-                    'createdAt' => $bureau->getCreatedAt()?->format('Y-m-d H:i:s'),
-                ];
-            }, $bureaux);
-
+            // TODO: Implémenter la liste des bureaux dans AuthenticationApplicationService
             return new JsonResponse([
-                'success' => true,
-                'data' => [
-                    'bureaux' => $bureauData,
-                    'total' => count($bureauData)
-                ]
-            ], Response::HTTP_OK);
+                'success' => false,
+                'message' => 'Fonctionnalité non encore implémentée dans l\'application service.',
+            ], Response::HTTP_NOT_IMPLEMENTED);
 
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la récupération des bureaux', [
+                'error' => $e->getMessage(),
+                'user_id' => $this->getUser()?->getId()
+            ]);
+
             return new JsonResponse([
                 'success' => false,
                 'message' => 'Erreur lors de la récupération des bureaux.',

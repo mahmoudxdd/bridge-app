@@ -2,22 +2,21 @@
 
 namespace App\Controller;
 
-use App\Service\DeclarationValidationService;
+use App\Applications\DeclarationValidationApp\Services\DeclarationValidationApplicationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\HttpFoundation\Response;
+use Psr\Log\LoggerInterface;
 
 #[Route('/api/declaration')]
 class DeclarationValidationController extends AbstractController
 {
-    private DeclarationValidationService $validationService;
-
-    public function __construct(DeclarationValidationService $validationService)
-    {
-        $this->validationService = $validationService;
-    }
+    public function __construct(
+        private readonly DeclarationValidationApplicationService $declarationValidationService,
+        private readonly LoggerInterface $logger
+    ) {}
 
     #[Route('/validate', name: 'declaration_validate', methods: ['POST'])]
     public function validateDeclaration(Request $request): JsonResponse
@@ -25,7 +24,7 @@ class DeclarationValidationController extends AbstractController
         try {
             // Récupérer le contenu JSON
             $content = $request->getContent();
-            
+
             if (empty($content)) {
                 return new JsonResponse([
                     'is_valid' => false,
@@ -40,7 +39,7 @@ class DeclarationValidationController extends AbstractController
 
             // Décoder le JSON
             $data = json_decode($content, true);
-            
+
             if (json_last_error() !== JSON_ERROR_NONE) {
                 return new JsonResponse([
                     'is_valid' => false,
@@ -53,12 +52,16 @@ class DeclarationValidationController extends AbstractController
                 ], Response::HTTP_BAD_REQUEST);
             }
 
-            // Valider la déclaration
-            $validationResult = $this->validationService->validateDeclaration($data);
+            // Déléguer à l'application service
+            $validationResult = $this->declarationValidationService->validateDeclarationData($data);
 
             return new JsonResponse($validationResult);
 
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la validation de déclaration', [
+                'error' => $e->getMessage()
+            ]);
+
             return new JsonResponse([
                 'is_valid' => false,
                 'errors' => [
@@ -76,7 +79,7 @@ class DeclarationValidationController extends AbstractController
     {
         try {
             $uploadedFile = $request->files->get('declaration_file');
-            
+
             if (!$uploadedFile) {
                 return new JsonResponse([
                     'is_valid' => false,
@@ -89,41 +92,17 @@ class DeclarationValidationController extends AbstractController
                 ], Response::HTTP_BAD_REQUEST);
             }
 
-            // Vérifier l'extension du fichier
-            if ($uploadedFile->getClientOriginalExtension() !== 'json') {
-                return new JsonResponse([
-                    'is_valid' => false,
-                    'errors' => [
-                        [
-                            'field' => 'file_extension',
-                            'message' => 'Le fichier doit être au format JSON.'
-                        ]
-                    ]
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            // Lire le contenu du fichier
-            $content = file_get_contents($uploadedFile->getPathname());
-            $data = json_decode($content, true);
-            
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                return new JsonResponse([
-                    'is_valid' => false,
-                    'errors' => [
-                        [
-                            'field' => 'json_format',
-                            'message' => 'Format JSON invalide: ' . json_last_error_msg()
-                        ]
-                    ]
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            // Valider la déclaration
-            $validationResult = $this->validationService->validateDeclaration($data);
+            // Déléguer à l'application service
+            $validationResult = $this->declarationValidationService->validateDeclarationFile($uploadedFile);
 
             return new JsonResponse($validationResult);
 
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la validation du fichier de déclaration', [
+                'error' => $e->getMessage(),
+                'filename' => $uploadedFile?->getClientOriginalName()
+            ]);
+
             return new JsonResponse([
                 'is_valid' => false,
                 'errors' => [

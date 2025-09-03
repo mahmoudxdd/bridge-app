@@ -127,9 +127,20 @@
                 <button
                   class="btn btn-sm btn-primary"
                   (click)="ouvrirOperations(declaration)"
-                  title="Voir les opérations">
+                  title="Voir les détails des opérations">
                   <i class="icon-eye"></i>
-                  Opérations
+                  Détails
+                </button>
+
+                <button
+                  *ngIf="declaration.statut === 'VALIDE'"
+                  class="btn btn-sm btn-info"
+                  (click)="telechargerPdf(declaration)"
+                  [disabled]="isDownloadingPdf"
+                  title="Télécharger le PDF de la déclaration">
+                  <i class="fas fa-file-pdf" *ngIf="!isDownloadingPdf"></i>
+                  <i class="fas fa-spinner fa-spin" *ngIf="isDownloadingPdf"></i>
+                  {{isDownloadingPdf ? 'Téléchargement...' : 'Télécharger PDF'}}
                 </button>
 
                 <button
@@ -139,6 +150,17 @@
                   title="Soumettre à la BCT">
                   <i class="icon-send"></i>
                   Soumettre
+                </button>
+
+                <button
+                  *ngIf="declaration.statut === 'SOUMISE' && !declaration.isValidated"
+                  class="btn btn-sm btn-warning"
+                  (click)="validerDeclaration(declaration)"
+                  [disabled]="isValidating"
+                  title="Valider la déclaration">
+                  <i class="fas fa-check-circle" *ngIf="!isValidating"></i>
+                  <i class="fas fa-spinner fa-spin" *ngIf="isValidating"></i>
+                  {{isValidating ? 'Validation...' : 'Valider'}}
                 </button>
 
                 <button

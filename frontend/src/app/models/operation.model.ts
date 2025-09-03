@@ -69,11 +69,13 @@ export interface DeclarationMensuelle {
   totalAchats: number;
   totalVentes: number;
   totalOperations: number;
-  statut: 'BROUILLON' | 'SOUMISE' | 'ACCEPTEE' | 'REJETEE';
+  statut: 'BROUILLON' | 'SOUMISE' | 'ACCEPTEE' | 'REJETEE' | 'VALIDE' | 'INVALIDE';
   dateCreation: Date;
   dateSoumission?: Date;
   dateValidation?: Date;
   commentaireBCT?: string;
+  isValidated?: boolean;
+  canDownloadPdf?: boolean;
 }
 
 export interface FilterCriteria {

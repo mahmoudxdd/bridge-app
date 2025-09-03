@@ -1,6 +1,0 @@
-<br />
-<b>Fatal error</b>:  Uncaught TypeError: App\Service\PdfGenerationService::generateDeclarationPdf(): Argument #3 ($bureau) must be of type App\Entity\Bureau, class@anonymous given, called in C:\Users\bente\OneDrive\Bureau\bbbb\bridge-app\backend\public\test_pdf.php on line 112 and defined in C:\Users\bente\OneDrive\Bureau\bbbb\bridge-app\backend\src\Service\PdfGenerationService.php:12
-Stack trace:
-#0 C:\Users\bente\OneDrive\Bureau\bbbb\bridge-app\backend\public\test_pdf.php(112): App\Service\PdfGenerationService-&gt;generateDeclarationPdf(Array, Array, Object(class@anonymous))
-#1 {main}
-  thrown in <b>C:\Users\bente\OneDrive\Bureau\bbbb\bridge-app\backend\src\Service\PdfGenerationService.php</b> on line <b>12</b><br />

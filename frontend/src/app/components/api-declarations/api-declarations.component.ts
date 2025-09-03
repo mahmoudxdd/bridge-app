@@ -73,30 +73,7 @@ interface OperationData {
 
 
 
-interface DeclarationFilters {
-  month?: string;
-  year?: string;
-  bureau_id?: string;
-}
 
-
-
-interface OperationFilters {
-  month?: string;
-  year?: string;
-  bureau_id?: string;
-  currency?: string;
-  operation_type?: string;
-  limit?: number;
-  offset?: number;
-}
-
-interface PaginationInfo {
-  total: number;
-  limit: number;
-  offset: number;
-  has_more: boolean;
-}
 
 @Component({
   selector: 'app-api-declarations',
@@ -373,9 +350,33 @@ export class ApiDeclarationsComponent implements OnInit {
       'BROUILLON': 'Brouillon',
       'SOUMISE': 'Soumise',
       'VALIDEE': 'Validée',
-      'REJETEE': 'Rejetée'
+      'REJETEE': 'Rejetée',
+      'VALIDE': 'Valide',
+      'INVALIDE': 'Invalide'
     };
     return statusLabels[status] || status;
+  }
+
+  /**
+   * Check if declaration is in a final state (cannot be modified)
+   */
+  isDeclarationFinal(status?: string): boolean {
+    return status === 'VALIDE';
+  }
+
+  /**
+   * Get the appropriate button text based on declaration status
+   */
+  getDeclarationButtonText(): string {
+    if (this.isDeclaringToBCT) {
+      return 'Déclaration en cours...';
+    }
+
+    if (this.isDeclarationFinal(this.selectedDeclaration?.status)) {
+      return 'Déclaré avec succès';
+    }
+
+    return 'Déclarer';
   }
 
   /**
@@ -605,64 +606,7 @@ export class ApiDeclarationsComponent implements OnInit {
     ];
   }
 
-  /**
-   * Load demo declarations when API is not available (if needed)
-   */
-  private loadDemoDeclarations(): void {
-    // This method can be implemented if demo data is needed
-    // For now, we'll rely on the real API
-  }
 
-  /**
-   * Generate demo operations
-   */
-  private generateDemoOperations(count: number): any[] {
-    const operations: any[] = [];
-    const currencies = [
-      { name: 'Euro', code: '978' },
-      { name: 'Dollar US', code: '840' },
-      { name: 'Livre Sterling', code: '826' }
-    ];
-
-    const types = [
-      { label: 'Achat direct', code: 'A0' },
-      { label: 'Vente directe', code: 'V0' },
-      { label: 'Achat banque', code: 'A1' },
-      { label: 'Vente banque', code: 'V1' }
-    ];
-
-    const clients = [
-      'Jean Dupont', 'Marie Martin', 'Ahmed Ben Ali', 'Fatma Trabelsi'
-    ];
-
-    for (let i = 0; i < count; i++) {
-      const currency = currencies[i % currencies.length];
-      const type = types[i % types.length];
-      const client = clients[i % clients.length];
-
-      operations.push({
-        id: `OP-${(i + 1).toString().padStart(6, '0')}`,
-        date: new Date(2025, 0, Math.floor(Math.random() * 30) + 1).toISOString(),
-        operation_number: `OP2025${(i + 1).toString().padStart(4, '0')}`,
-        type_label: type.label,
-        currency_name: currency.name,
-        currency_code: currency.code,
-        currency_amount: 1000 + Math.random() * 5000,
-        exchange_rate: 2.5 + Math.random() * 2,
-        dinar_counter_value: (1000 + Math.random() * 5000) * (2.5 + Math.random() * 2),
-        client_name: client,
-        client_identifier_code: `${Math.floor(Math.random() * 90000000) + 10000000}`,
-        status: Math.random() > 0.2 ? 'VALIDEE' : 'EN_ATTENTE',
-        bureau: {
-          id: `${Math.floor(Math.random() * 10) + 1}`,
-          name: `Bureau ${Math.floor(Math.random() * 10) + 1}`,
-          code: `BC${Math.floor(Math.random() * 100) + 1}`
-        }
-      });
-    }
-
-    return operations;
-  }
 
   /**
    * Get CSS class for operation type
@@ -703,7 +647,7 @@ export class ApiDeclarationsComponent implements OnInit {
   /**
    * Update declaration status after BCT validation
    */
-  updateDeclarationStatus(declarationId: number, status: 'ACCEPTEE' | 'REJETEE', validationResult: any): void {
+  updateDeclarationStatus(declarationId: number, status: 'ACCEPTEE' | 'REJETEE' | 'VALIDE' | 'INVALIDE', validationResult: any): void {
     const token = localStorage.getItem('bridge_auth_token');
     if (!token) {
       console.error('No authentication token found');
@@ -714,23 +658,72 @@ export class ApiDeclarationsComponent implements OnInit {
     const updateData = {
       status: status,
       bct_validation_result: validationResult,
-      bct_validation_message: status === 'ACCEPTEE' ? 'Déclaration acceptée par la BCT' : 'Déclaration rejetée par la BCT'
+      bct_validation_message: status === 'VALIDE' ? 'Déclaration acceptée par la BCT' : 'Déclaration rejetée par la BCT'
     };
 
     this.http.put(`http://localhost:8000/api/monthly-declarations/${declarationId}/status`, updateData, { headers })
       .subscribe({
         next: (response) => {
           console.log('Declaration status updated:', response);
-          // Update local declaration status
+          // Update local declaration status immediately
           if (this.selectedDeclaration) {
             this.selectedDeclaration.status = status;
           }
-          // Reload declarations to reflect changes
-          this.loadMyDeclarations();
+
+          // Update the declaration in the list as well
+          const declarationIndex = this.monthlyDeclarations.findIndex(d => d.id === declarationId);
+          if (declarationIndex !== -1) {
+            this.monthlyDeclarations[declarationIndex].status = status;
+          }
+
+          // No need to reload all declarations, just update the UI state
+          this.updateUIAfterStatusChange(status);
         },
         error: (error) => {
           console.error('Error updating declaration status:', error);
         }
+      });
+  }
+
+  /**
+   * Update UI state after status change
+   */
+  private updateUIAfterStatusChange(newStatus: string): void {
+    // Force change detection to update button states
+    this.isDeclaringToBCT = false;
+
+    // If status is VALIDE, we can show success state
+    if (newStatus === 'VALIDE') {
+      // The PDF download button will automatically appear due to *ngIf condition
+      console.log('Declaration validated successfully - PDF download now available');
+    }
+  }
+
+  /**
+   * Check if declaration can be submitted before declaring
+   */
+  private checkCanSubmitDeclaration(declarationId: number): Promise<{canSubmit: boolean, message?: string}> {
+    const token = localStorage.getItem('bridge_auth_token');
+    if (!token) {
+      return Promise.resolve({canSubmit: false, message: 'Token d\'authentification manquant'});
+    }
+
+    const headers = { 'Authorization': `Bearer ${token}` };
+
+    return this.http.get<any>(`http://localhost:8000/api/monthly-declarations/${declarationId}/can-submit`, { headers })
+      .toPromise()
+      .then(response => {
+        if (response && response.success) {
+          return {
+            canSubmit: response.can_submit,
+            message: response.message
+          };
+        }
+        return {canSubmit: false, message: 'Erreur lors de la vérification'};
+      })
+      .catch(error => {
+        console.error('Error checking submission status:', error);
+        return {canSubmit: false, message: 'Erreur lors de la vérification du statut'};
       });
   }
 
@@ -743,10 +736,17 @@ export class ApiDeclarationsComponent implements OnInit {
       return;
     }
 
-    this.isDeclaringToBCT = true;
+    // First check if declaration can be submitted
+    this.checkCanSubmitDeclaration(this.selectedDeclaration.id).then(result => {
+      if (!result.canSubmit) {
+        alert(result.message || 'Cette déclaration ne peut pas être soumise.');
+        return;
+      }
 
-    // Format the declaration data for BCT validation
-    const bctData = this.formatDeclarationForBCT(this.selectedDeclaration, this.declarationOperations);
+      this.isDeclaringToBCT = true;
+
+      // Format the declaration data for BCT validation
+      const bctData = this.formatDeclarationForBCT(this.selectedDeclaration!, this.declarationOperations);
 
     // Call BCT validation API (same as file validation test)
     this.http.post<any>('http://localhost:8000/api/bct/test-simple', bctData)
@@ -799,8 +799,8 @@ export class ApiDeclarationsComponent implements OnInit {
             const validation = result.validation_result;
 
             if (validation.is_valid) {
-              // Update status to ACCEPTEE and show success modal
-              this.updateDeclarationStatus(this.selectedDeclaration!.id, 'ACCEPTEE', validation);
+              // Update status to VALIDE and show success modal
+              this.updateDeclarationStatus(this.selectedDeclaration!.id, 'VALIDE', validation);
               this.validationSuccessDetails = {
                 period: this.selectedDeclaration?.declaration_period,
                 bureau: this.bureauInfo?.name || 'Bureau inconnu',
@@ -809,13 +809,23 @@ export class ApiDeclarationsComponent implements OnInit {
               };
               this.showSuccessModal = true;
             } else {
-              // Update status to REJETEE and show error modal
-              this.updateDeclarationStatus(this.selectedDeclaration!.id, 'REJETEE', validation);
+              // Update status to INVALIDE and show error modal
+              this.updateDeclarationStatus(this.selectedDeclaration!.id, 'INVALIDE', validation);
               this.handleValidationErrors(validation, result.data);
             }
-          } else if (!result.is_valid) {
-            // Direct validation result (error case) - update status to REJETEE
-            this.updateDeclarationStatus(this.selectedDeclaration!.id, 'REJETEE', result);
+          } else if (result.is_valid === true) {
+            // Direct success result from new backend format
+            this.updateDeclarationStatus(this.selectedDeclaration!.id, 'VALIDE', result);
+            this.validationSuccessDetails = {
+              period: this.selectedDeclaration?.declaration_period,
+              bureau: this.bureauInfo?.name || 'Bureau inconnu',
+              operations_count: this.declarationOperations.length,
+              timestamp: new Date().toISOString()
+            };
+            this.showSuccessModal = true;
+          } else if (result.is_valid === false || !result.is_valid) {
+            // Direct validation result (error case) - update status to INVALIDE
+            this.updateDeclarationStatus(this.selectedDeclaration!.id, 'INVALIDE', result);
             this.handleValidationErrors(result, {
               declaration_period: this.selectedDeclaration?.declaration_period,
               bureau_code: this.bureauInfo?.code || 'UNKNOWN',
@@ -840,6 +850,7 @@ export class ApiDeclarationsComponent implements OnInit {
           this.showErrorModal = true;
         }
       });
+    });
   }
 
   /**
@@ -849,7 +860,7 @@ export class ApiDeclarationsComponent implements OnInit {
     return {
       declaration_period: declaration.declaration_period,
       bureau_code: this.bureauInfo?.code || 'UNKNOWN',
-      operations: operations.map((op, index) => ({
+      operations: operations.map((op) => ({
         detail: {
           operation_type: op.operation_type ,
           currency_code: op.currency_code ,
@@ -920,6 +931,12 @@ export class ApiDeclarationsComponent implements OnInit {
       return;
     }
 
+    // Only allow PDF download for VALIDE declarations
+    if (this.selectedDeclaration.status !== 'VALIDE') {
+      alert('Le PDF ne peut être téléchargé que pour les déclarations validées.');
+      return;
+    }
+
     this.isDownloadingPDF = true;
 
     const token = localStorage.getItem('bridge_auth_token');
@@ -935,26 +952,60 @@ export class ApiDeclarationsComponent implements OnInit {
     this.http.get(`http://localhost:8000/api/monthly-declarations/${this.selectedDeclaration.id}/pdf`,
       {
         headers,
-        responseType: 'blob'
+        responseType: 'blob',
+        observe: 'response'
       })
       .subscribe({
-        next: (pdfBlob) => {
-          // Create download link
-          const url = window.URL.createObjectURL(pdfBlob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = `declaration_${this.selectedDeclaration?.declaration_period}_${this.bureauInfo?.code || 'bureau'}.pdf`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          window.URL.revokeObjectURL(url);
+        next: (response) => {
+          // Check if response is successful
+          if (response.status === 200 && response.body) {
+            // Create download link
+            const url = window.URL.createObjectURL(response.body);
+            const link = document.createElement('a');
+            link.href = url;
 
-          this.isDownloadingPDF = false;
+            // Clean the declaration period for filename (replace / with -)
+            const cleanPeriod = this.selectedDeclaration?.declaration_period?.replace('/', '-') || 'unknown';
+            link.download = `declaration_${cleanPeriod}_${this.bureauInfo?.code || 'bureau'}.pdf`;
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            this.isDownloadingPDF = false;
+            console.log('PDF downloaded successfully');
+          } else {
+            this.isDownloadingPDF = false;
+            alert('Erreur lors du téléchargement du PDF. Réponse invalide du serveur.');
+          }
         },
         error: (error) => {
           console.error('Error downloading PDF:', error);
           this.isDownloadingPDF = false;
-          alert('Erreur lors du téléchargement du PDF. Veuillez réessayer.');
+
+          // Try to extract error message from blob response
+          if (error.error instanceof Blob) {
+            error.error.text().then((text: string) => {
+              try {
+                const errorObj = JSON.parse(text);
+                alert(errorObj.message || 'Erreur lors du téléchargement du PDF.');
+              } catch (e) {
+                alert('Erreur lors du téléchargement du PDF. Veuillez réessayer.');
+              }
+            });
+          } else {
+            // Show user-friendly error message based on status
+            if (error.status === 404) {
+              alert('Déclaration non trouvée. Veuillez réessayer.');
+            } else if (error.status === 403) {
+              alert('Accès non autorisé. Veuillez vous reconnecter.');
+            } else if (error.status === 400) {
+              alert('Le PDF ne peut être téléchargé que pour les déclarations validées.');
+            } else {
+              alert('Erreur lors du téléchargement du PDF. Veuillez réessayer.');
+            }
+          }
         }
       });
   }

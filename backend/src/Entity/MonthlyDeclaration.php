@@ -38,7 +38,7 @@ class MonthlyDeclaration
     private ?int $year = null;
 
     #[ORM\Column(type: 'string', length: 20)]
-    #[Assert\Choice(choices: ['BROUILLON', 'SOUMISE', 'ACCEPTEE', 'REJETEE'], message: 'Statut invalide.')]
+    #[Assert\Choice(choices: ['BROUILLON', 'SOUMISE', 'ACCEPTEE', 'REJETEE', 'VALIDE', 'INVALIDE'], message: 'Statut invalide.')]
     private ?string $status = 'BROUILLON';
 
     #[ORM\Column(type: 'integer', nullable: true)]

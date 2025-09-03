@@ -283,9 +283,63 @@ class PdfGenerationService
         <div class="document-title">DÉCLARATION MENSUELLE DES OPÉRATIONS DE CHANGE</div>
     </div>
 
+    <!-- Bureau Information Section -->
+    <div class="bureau-info-section">
+        <h3 style="color: #0a2463; border-bottom: 2px solid #0a2463; padding-bottom: 5px; margin-bottom: 15px;">INFORMATIONS BUREAU DE CHANGE</h3>
+        <table class="bureau-info-table" style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 10px;">
+            <tr>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold; width: 15%;">Nom:</td>
+                <td style="padding: 5px; border: 1px solid #ddd; width: 35%;">' . htmlspecialchars($bureau->getName()) . '</td>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold; width: 15%;">Code BCT:</td>
+                <td style="padding: 5px; border: 1px solid #ddd; width: 35%;">' . htmlspecialchars($bureau->getCode()) . '</td>
+            </tr>
+            <tr>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold;">Licence N°:</td>
+                <td style="padding: 5px; border: 1px solid #ddd;">' . htmlspecialchars($bureau->getLicenseNumber() ?? 'N/A') . '</td>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold;">Ville:</td>
+                <td style="padding: 5px; border: 1px solid #ddd;">' . htmlspecialchars($bureau->getCity() ?? 'N/A') . '</td>
+            </tr>
+            <tr>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold;">Adresse:</td>
+                <td colspan="3" style="padding: 5px; border: 1px solid #ddd;">' . htmlspecialchars($bureau->getFullAddress()) . '</td>
+            </tr>
+            <tr>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold;">Téléphone:</td>
+                <td style="padding: 5px; border: 1px solid #ddd;">' . htmlspecialchars($bureau->getPhone() ?? 'N/A') . '</td>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold;">Email:</td>
+                <td style="padding: 5px; border: 1px solid #ddd;">' . htmlspecialchars($bureau->getEmail() ?? 'N/A') . '</td>
+            </tr>
+            <tr>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold;">Responsable:</td>
+                <td style="padding: 5px; border: 1px solid #ddd;">' . htmlspecialchars($bureau->getManagerName() ?? 'N/A') . '</td>
+                <td style="padding: 5px; border: 1px solid #ddd; background-color: #f8f9fa; font-weight: bold;">Tél. Responsable:</td>
+                <td style="padding: 5px; border: 1px solid #ddd;">' . htmlspecialchars($bureau->getManagerPhone() ?? 'N/A') . '</td>
+            </tr>
+        </table>
+    </div>
+
     <div class="period-info">
         <div class="period-title">PÉRIODE: ' . strtoupper($this->formatPeriod($declarationData['declaration_period'])) . '</div>
-        <div>Nombre total d\'opérations: ' . $totalOperations . '</div>
+        <table style="width: 100%; margin-top: 10px; font-size: 10px;">
+            <tr>
+                <td style="width: 25%;"><strong>Période de déclaration:</strong></td>
+                <td style="width: 25%;">' . htmlspecialchars($declarationData['declaration_period']) . '</td>
+                <td style="width: 25%;"><strong>Code Bureau:</strong></td>
+                <td style="width: 25%;">' . htmlspecialchars($declarationData['bureau_code']) . '</td>
+            </tr>
+            <tr>
+                <td><strong>Mois:</strong></td>
+                <td>' . $declarationData['month'] . '</td>
+                <td><strong>Année:</strong></td>
+                <td>' . $declarationData['year'] . '</td>
+            </tr>
+            <tr>
+                <td><strong>Total opérations:</strong></td>
+                <td>' . $totalOperations . '</td>
+                <td><strong>Date génération:</strong></td>
+                <td>' . $currentDate . '</td>
+            </tr>
+        </table>
     </div>
 
     <h3 style="color: #d32f2f; border-bottom: 2px solid #d32f2f; padding-bottom: 5px;">RÉSUMÉ DES OPÉRATIONS</h3>

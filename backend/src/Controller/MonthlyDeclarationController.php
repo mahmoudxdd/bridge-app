@@ -2,29 +2,34 @@
 
 namespace App\Controller;
 
-use App\Entity\Operation;
-use App\Entity\Bureau;
-use App\Repository\OperationRepository;
+use App\Entity\User;
 use App\Repository\BureauRepository;
 use App\Repository\MonthlyDeclarationRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Repository\OperationRepository;
+use App\Applications\MonthlyDeclarationApp\Services\MonthlyDeclarationApplicationService;
+use App\Applications\MonthlyDeclarationApp\Services\DeclarationStatusService;
+use App\Applications\MonthlyDeclarationApp\Services\OperationFormattingService;
+use App\Service\PdfGenerationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use App\Service\PdfGenerationService;
+use Psr\Log\LoggerInterface;
 
 #[Route('/api/monthly-declarations', name: 'api_monthly_declarations_')]
 class MonthlyDeclarationController extends AbstractController
 {
     public function __construct(
-        private OperationRepository $operationRepository,
-        private BureauRepository $bureauRepository,
-        private MonthlyDeclarationRepository $monthlyDeclarationRepository,
-        private EntityManagerInterface $entityManager,
-        private PdfGenerationService $pdfGenerationService
+        private readonly MonthlyDeclarationApplicationService $monthlyDeclarationApplicationService,
+        private readonly BureauRepository $bureauRepository,
+        private readonly MonthlyDeclarationRepository $monthlyDeclarationRepository,
+        private readonly OperationRepository $operationRepository,
+        private readonly DeclarationStatusService $declarationStatusService,
+        private readonly OperationFormattingService $operationFormattingService,
+        private readonly PdfGenerationService $pdfGenerationService,
+        private readonly LoggerInterface $logger
     ) {}
 
     /**
@@ -41,54 +46,16 @@ class MonthlyDeclarationController extends AbstractController
             $result = [];
 
             foreach ($bureaux as $bureau) {
-                // Récupérer toutes les opérations du bureau
-                $operations = $this->operationRepository->findByBureau($bureau);
+                // Get operations for this bureau using the service
+                $operations = $this->monthlyDeclarationApplicationService->getOperationsForBureau($bureau, $month, $year);
 
-                // Filtrer par mois/année si spécifié
-                if ($month && $year) {
-                    $operations = array_filter($operations, function($operation) use ($month, $year) {
-                        $opDate = $operation->getOperationDate();
-                        return $opDate &&
-                               $opDate->format('n') == $month &&
-                               $opDate->format('Y') == $year;
-                    });
-                }
+                // Calculate statistics using the service
+                $stats = $this->monthlyDeclarationApplicationService->calculateMonthlyStats($operations);
 
-                // Calculer les statistiques
-                $totalOperations = count($operations);
-                $totalAchats = 0;
-                $totalVentes = 0;
-                $montantTotalAchats = 0;
-                $montantTotalVentes = 0;
-
+                // Format operations for API response
                 $operationsDetails = [];
                 foreach ($operations as $operation) {
-                    $operationType = $operation->getOperationType();
-                    $amount = (float)$operation->getCurrencyAmount();
-                    $dinarAmount = (float)$operation->getDinarCounterValue();
-
-                    if (in_array($operationType, ['A0', 'A1', 'A2'])) {
-                        $totalAchats++;
-                        $montantTotalAchats += $dinarAmount;
-                    } else {
-                        $totalVentes++;
-                        $montantTotalVentes += $dinarAmount;
-                    }
-
-                    $operationsDetails[] = [
-                        'id' => $operation->getId(),
-                        'type' => $operationType,
-                        'date' => $operation->getOperationDate()?->format('d/m/Y H:i'),
-                        'devise' => $operation->getCurrencyCode(),
-                        'montant_devise' => $amount,
-                        'taux_change' => (float)$operation->getExchangeRate(),
-                        'montant_tnd' => $dinarAmount,
-                        'client_nom' => $operation->getClientLastName(),
-                        'client_prenom' => $operation->getClientFirstName(),
-                        'client_cin' => $operation->getClientIdentifierCode(),
-                        'caissier_id' => $operation->getCashierId(),
-                        'created_at' => $operation->getCreatedAt()?->format('Y-m-d H:i:s')
-                    ];
+                    $operationsDetails[] = $this->operationFormattingService->formatOperationForApi($operation);
                 }
 
                 $bureauData = [
@@ -106,22 +73,22 @@ class MonthlyDeclarationController extends AbstractController
                         'created_at' => $bureau->getCreatedAt()?->format('Y-m-d H:i:s')
                     ],
                     'statistics' => [
-                        'total_operations' => $totalOperations,
-                        'total_achats' => $totalAchats,
-                        'total_ventes' => $totalVentes,
-                        'montant_total_achats' => $montantTotalAchats,
-                        'montant_total_ventes' => $montantTotalVentes,
-                        'montant_total' => $montantTotalAchats + $montantTotalVentes
+                        'total_operations' => $stats['total_operations'],
+                        'total_achats' => $stats['total_achats'],
+                        'total_ventes' => $stats['total_ventes'],
+                        'montant_total_achats' => $stats['amount_achats'],
+                        'montant_total_ventes' => $stats['amount_ventes'],
+                        'montant_total' => $stats['amount_achats'] + $stats['amount_ventes']
                     ],
                     'operations' => $operationsDetails,
-                    'last_operation_date' => $totalOperations > 0 ?
-                        max(array_map(fn($op) => $op['created_at'], $operationsDetails)) : null
+                    'last_operation_date' => $stats['total_operations'] > 0 ?
+                        max(array_map(fn($op) => $op['created_at'] ?? '', $operationsDetails)) : null
                 ];
 
                 $result[] = $bureauData;
             }
 
-            // Trier par nombre d'opérations décroissant
+            // Sort by number of operations descending
             usort($result, function($a, $b) {
                 return $b['statistics']['total_operations'] <=> $a['statistics']['total_operations'];
             });
@@ -174,49 +141,22 @@ class MonthlyDeclarationController extends AbstractController
                 ], Response::HTTP_BAD_REQUEST);
             }
 
-            // Get monthly declarations from the database
-            $monthlyDeclarations = $this->monthlyDeclarationRepository->findBy(
-                ['bureau' => $bureau],
-                ['year' => 'DESC', 'month' => 'DESC']
-            );
+            $filters = [
+                'month' => $request->query->get('month'),
+                'year' => $request->query->get('year')
+            ];
 
-            $formattedDeclarations = [];
-            foreach ($monthlyDeclarations as $declaration) {
-                $operations = $declaration->getOperations();
+            // Déléguer à l'application service
+            $result = $this->monthlyDeclarationApplicationService->getMonthlyDeclarationsForBureau($bureau, $user, $filters);
 
-                $formattedDeclarations[] = [
-                    'id' => $declaration->getId(),
-                    'declaration_period' => $declaration->getDeclarationPeriod(),
-                    'month' => $declaration->getMonth(),
-                    'year' => $declaration->getYear(),
-                    'month_name' => $this->getMonthName($declaration->getMonth()),
-                    'status' => $declaration->getStatus(),
-                    'total_operations' => $declaration->getTotalOperations() ?? count($operations),
-                    'total_achats' => $declaration->getTotalAchats() ?? 0,
-                    'total_ventes' => $declaration->getTotalVentes() ?? 0,
-                    'total_amount_achats' => (float) ($declaration->getTotalAmountAchats() ?? 0),
-                    'total_amount_ventes' => (float) ($declaration->getTotalAmountVentes() ?? 0),
-                    'date_creation' => $declaration->getDateCreation()?->format('Y-m-d H:i:s'),
-                    'date_submission' => $declaration->getDateSubmission()?->format('Y-m-d H:i:s'),
-                    'date_validation' => $declaration->getDateValidation()?->format('Y-m-d H:i:s'),
-                    'operations_count' => count($operations)
-                ];
-            }
-
-            return $this->json([
-                'success' => true,
-                'data' => $formattedDeclarations,
-                'bureau' => [
-                    'id' => $bureau->getId(),
-                    'code' => $bureau->getCode(),
-                    'name' => $bureau->getName(),
-                    'license_number' => $bureau->getLicenseNumber(),
-                    'city' => $bureau->getCity()
-                ],
-                'total_declarations' => count($formattedDeclarations)
-            ]);
+            return $this->json($result);
 
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors du chargement des déclarations', [
+                'error' => $e->getMessage(),
+                'user_id' => $this->getUser()?->getId()
+            ]);
+
             return $this->json([
                 'success' => false,
                 'message' => 'Erreur lors du chargement des déclarations: ' . $e->getMessage()
@@ -636,33 +576,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function getMonthlyDeclarationsForBureau(Bureau $bureau, ?string $month = null, ?string $year = null): array
     {
-        $declarations = [];
-        $currentYear = $year ?: date('Y');
-
-        if ($month) {
-            // Get specific month
-            $months = [(int)$month];
-        } else {
-            // Get all months for the year
-            $months = range(1, 12);
-        }
-
-        foreach ($months as $monthNum) {
-            $startDate = new \DateTimeImmutable("$currentYear-$monthNum-01");
-            $endDate = $startDate->modify('last day of this month')->setTime(23, 59, 59);
-
-            $operations = $this->operationRepository->findBy([
-                'bureau' => $bureau,
-                'operationDate' => ['>=', $startDate, '<=', $endDate]
-            ], ['operationDate' => 'DESC']);
-
-            if (!empty($operations) || !$month) { // Include empty months only when showing all months
-                $declaration = $this->buildMonthlyDeclaration($bureau, $monthNum, $currentYear, $operations);
-                $declarations[] = $declaration;
-            }
-        }
-
-        return $declarations;
+        return $this->monthlyDeclarationApplicationService->getMonthlyDeclarationsForBureau($bureau, $month, $year);
     }
 
     /**
@@ -670,50 +584,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function buildMonthlyDeclaration(Bureau $bureau, int $month, string $year, array $operations): array
     {
-        $totalAchats = 0;
-        $totalVentes = 0;
-        $totalAmountAchats = 0.0;
-        $totalAmountVentes = 0.0;
-        $formattedOperations = [];
-
-        foreach ($operations as $operation) {
-            $isAchat = in_array($operation->getOperationType(), ['A0', 'A1', 'A2']);
-            $amount = (float)$operation->getDinarCounterValue();
-
-            if ($isAchat) {
-                $totalAchats++;
-                $totalAmountAchats += $amount;
-            } else {
-                $totalVentes++;
-                $totalAmountVentes += $amount;
-            }
-
-            $formattedOperations[] = $this->formatOperationForApi($operation);
-        }
-
-        $monthNames = [
-            1 => 'Janvier', 2 => 'Février', 3 => 'Mars', 4 => 'Avril',
-            5 => 'Mai', 6 => 'Juin', 7 => 'Juillet', 8 => 'Août',
-            9 => 'Septembre', 10 => 'Octobre', 11 => 'Novembre', 12 => 'Décembre'
-        ];
-
-        // Determine status based on operations and date
-        $status = $this->determineDeclarationStatus($operations, $month, $year);
-
-        return [
-            'year' => (int)$year,
-            'month' => $month,
-            'month_name' => $monthNames[$month],
-            'total_operations' => count($operations),
-            'total_achats' => $totalAchats,
-            'total_ventes' => $totalVentes,
-            'total_amount_achats' => $totalAmountAchats,
-            'total_amount_ventes' => $totalAmountVentes,
-            'status' => $status,
-            'date_creation' => date('Y-m-d'),
-            'date_submission' => $status === 'ACCEPTEE' ? date('Y-m-d', strtotime("$year-$month-15")) : null,
-            'operations' => $formattedOperations
-        ];
+        return $this->monthlyDeclarationApplicationService->buildMonthlyDeclaration($bureau, $month, $year, $operations);
     }
 
     /**
@@ -721,106 +592,12 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function formatOperationForApi(Operation $operation): array
     {
-        $bureau = $operation->getBureau();
-
-        return [
-            'id' => 'OP-' . str_pad($operation->getId(), 6, '0', STR_PAD_LEFT),
-            'date' => $operation->getOperationDate()->format('Y-m-d\TH:i:s\Z'),
-            'operation_number' => 'OP' . $operation->getOperationDate()->format('Ymd') . str_pad($operation->getId(), 4, '0', STR_PAD_LEFT),
-            'type_label' => $this->getOperationTypeLabel($operation->getOperationType()),
-            'currency_name' => $this->getCurrencyName($operation->getCurrencyCode()),
-            'currency_code' => $operation->getCurrencyCode(),
-            'currency_amount' => (float)$operation->getCurrencyAmount(),
-            'exchange_rate' => $operation->getExchangeRate() ? (float)$operation->getExchangeRate() : null,
-            'dinar_counter_value' => (float)$operation->getDinarCounterValue(),
-            'client_name' => trim(($operation->getClientFirstName() ?? '') . ' ' . ($operation->getClientLastName() ?? '')),
-            'client_identifier_code' => $operation->getClientIdentifierCode(),
-            'status' => $this->getOperationStatus($operation),
-            'bureau' => [
-                'id' => $bureau->getId(),
-                'name' => $bureau->getName(),
-                'code' => $bureau->getCode()
-            ]
-        ];
+        return $this->operationFormattingService->formatOperationForApi($operation);
     }
 
-    /**
-     * Determine declaration status
-     */
-    private function determineDeclarationStatus(array $operations, int $month, string $year): string
-    {
-        if (empty($operations)) {
-            return 'BROUILLON';
-        }
 
-        $currentDate = new \DateTimeImmutable();
-        $declarationMonth = new \DateTimeImmutable("$year-$month-01");
 
-        // If it's a future month, it's a draft
-        if ($declarationMonth > $currentDate) {
-            return 'BROUILLON';
-        }
 
-        // If it's current month and before 15th, it's submitted
-        if ($declarationMonth->format('Y-m') === $currentDate->format('Y-m') && $currentDate->format('d') < 15) {
-            return 'SOUMISE';
-        }
-
-        // If it's past the 15th of the month or a past month, it's accepted (for demo purposes)
-        return 'ACCEPTEE';
-    }
-
-    /**
-     * Get operation type label
-     */
-    private function getOperationTypeLabel(string $type): string
-    {
-        $labels = [
-            'A0' => 'Achat direct',
-            'A1' => 'Achat banque',
-            'A2' => 'Achat bureau',
-            'V0' => 'Vente directe',
-            'V1' => 'Vente banque',
-            'V2' => 'Vente intermédiaire',
-            'V3' => 'Vente bureau'
-        ];
-
-        return $labels[$type] ?? 'Type inconnu';
-    }
-
-    /**
-     * Get currency name from code
-     */
-    private function getCurrencyName(string $code): string
-    {
-        $currencies = [
-            '978' => 'Euro',
-            '840' => 'Dollar US',
-            '826' => 'Livre Sterling',
-            '756' => 'Franc Suisse',
-            '392' => 'Yen Japonais',
-            '124' => 'Dollar Canadien'
-        ];
-
-        return $currencies[$code] ?? 'Devise inconnue';
-    }
-
-    /**
-     * Get operation status
-     */
-    private function getOperationStatus(Operation $operation): string
-    {
-        // For now, return a simple status based on creation date
-        $daysSinceCreation = $operation->getCreatedAt()->diff(new \DateTimeImmutable())->days;
-
-        if ($daysSinceCreation < 1) {
-            return 'EN_ATTENTE';
-        } elseif ($daysSinceCreation < 7) {
-            return 'VALIDEE';
-        } else {
-            return 'DECLAREE';
-        }
-    }
 
     /**
      * Test endpoint simple pour diagnostiquer les problèmes
@@ -1083,12 +860,12 @@ class MonthlyDeclarationController extends AbstractController
             // Récupérer les opérations pour le mois/année spécifique
             $operations = $this->operationRepository->findByBureauAndMonth($bureau, $year, $month);
 
-            // Calculer les statistiques
-            $stats = $this->calculateMonthlyStats($operations);
+            // Calculate statistics using the service
+            $stats = $this->monthlyDeclarationApplicationService->calculateMonthlyStats($operations);
 
-            // Formater les opérations
+            // Format operations using the service
             $formattedOperations = array_map(function(Operation $operation) {
-                return $this->formatOperation($operation);
+                return $this->operationFormattingService->formatOperation($operation);
             }, $operations);
 
             return $this->json([
@@ -1115,235 +892,21 @@ class MonthlyDeclarationController extends AbstractController
 
     private function getMonthlyDeclarationsData(Bureau $bureau): array
     {
-        try {
-            // Récupérer toutes les opérations du bureau
-            $operations = $this->operationRepository->findBy(['bureau' => $bureau], ['operationDate' => 'DESC']);
-
-            // Grouper par mois/année
-            $monthlyData = [];
-            foreach ($operations as $operation) {
-                $date = $operation->getOperationDate();
-                $year = (int)$date->format('Y');
-                $month = (int)$date->format('m');
-                $key = $year . '-' . $month;
-
-                if (!isset($monthlyData[$key])) {
-                    $monthlyData[$key] = [
-                        'year' => $year,
-                        'month' => $month,
-                        'month_name' => $this->getMonthName($month),
-                        'operations' => [],
-                        'total_operations' => 0,
-                        'total_achats' => 0,
-                        'total_ventes' => 0,
-                        'total_amount_achats' => 0.0,
-                        'total_amount_ventes' => 0.0,
-                        'status' => 'BROUILLON',
-                        'date_creation' => $this->getCreationDate($year, $month),
-                        'date_submission' => null
-                    ];
-                }
-
-                $monthlyData[$key]['operations'][] = $operation;
-                $monthlyData[$key]['total_operations']++;
-
-                $amount = (float)$operation->getDinarCounterValue();
-                $operationType = $operation->getOperationType();
-                if ($operationType && ($operationType[0] === 'A')) {
-                    $monthlyData[$key]['total_achats']++;
-                    $monthlyData[$key]['total_amount_achats'] += $amount;
-                } else {
-                    $monthlyData[$key]['total_ventes']++;
-                    $monthlyData[$key]['total_amount_ventes'] += $amount;
-                }
-            }
-
-            // Convertir en tableau indexé et trier par date décroissante
-            $result = array_values($monthlyData);
-            usort($result, function($a, $b) {
-                return ($b['year'] * 100 + $b['month']) - ($a['year'] * 100 + $a['month']);
-            });
-
-            // Ajouter les dates de soumission selon le statut
-            foreach ($result as &$item) {
-                if (in_array($item['status'], ['SOUMISE', 'ACCEPTEE', 'REJETEE'])) {
-                    $creationDate = new \DateTime($item['date_creation']);
-                    $submissionDate = clone $creationDate;
-                    $item['date_submission'] = $submissionDate->modify('+1 day')->format('d/m/Y');
-                }
-                $item['date_creation'] = (new \DateTime($item['date_creation']))->format('d/m/Y');
-            }
-
-            return $result;
-        } catch (\Exception $e) {
-            throw new \Exception('Erreur dans getMonthlyDeclarationsData: ' . $e->getMessage());
-        }
+        return $this->monthlyDeclarationService->getMonthlyDeclarationsData($bureau);
     }
 
 
 
-    private function getCreationDate(int $year, int $month): string
-    {
-        // Générer une date de création réaliste (15ème jour du mois)
-        return sprintf('%d-%02d-15', $year, $month);
-    }
 
-    private function getMonthName(int $month): string
-    {
-        $months = [
-            1 => 'Janvier', 2 => 'Février', 3 => 'Mars', 4 => 'Avril',
-            5 => 'Mai', 6 => 'Juin', 7 => 'Juillet', 8 => 'Août',
-            9 => 'Septembre', 10 => 'Octobre', 11 => 'Novembre', 12 => 'Décembre'
-        ];
-        return $months[$month] ?? 'Mois ' . $month;
-    }
 
-    private function calculateMonthlyStats(array $operations): array
-    {
-        $stats = [
-            'total_operations' => count($operations),
-            'total_achats' => 0,
-            'total_ventes' => 0,
-            'amount_achats' => 0,
-            'amount_ventes' => 0,
-            'currencies' => []
-        ];
 
-        foreach ($operations as $operation) {
-            $amount = (float)$operation->getDinarCounterValue();
-            $currency = $operation->getCurrencyCode();
-
-            if (!isset($stats['currencies'][$currency])) {
-                $stats['currencies'][$currency] = [
-                    'code' => $currency,
-                    'name' => $this->getCurrencyName($currency),
-                    'achats' => 0,
-                    'ventes' => 0,
-                    'amount_achats' => 0,
-                    'amount_ventes' => 0
-                ];
-            }
-
-            if (str_starts_with($operation->getOperationType(), 'A')) {
-                $stats['total_achats']++;
-                $stats['amount_achats'] += $amount;
-                $stats['currencies'][$currency]['achats']++;
-                $stats['currencies'][$currency]['amount_achats'] += $amount;
-            } else {
-                $stats['total_ventes']++;
-                $stats['amount_ventes'] += $amount;
-                $stats['currencies'][$currency]['ventes']++;
-                $stats['currencies'][$currency]['amount_ventes'] += $amount;
-            }
-        }
-
-        $stats['currencies'] = array_values($stats['currencies']);
-        return $stats;
-    }
-
-    private function formatOperation(Operation $operation): array
-    {
-        $clientName = trim($operation->getClientFirstName() . ' ' . $operation->getClientLastName());
-        $cashierId = trim($operation->getCashierId());
-
-        return [
-            // Format BCT complet
-            'header' => [
-                'record_type' => 'E',
-                'bureau_identifier' => $operation->getBureau()->getCode(),
-                'declaration_period' => $operation->getOperationDate()->format('mY'),
-                'cash_balance_counter_value' => sprintf('%019.3f', (float)$operation->getDinarCounterValue()),
-                'number_of_entries' => '00001'
-            ],
-            'detail' => [
-                'record_type' => 'D',
-                'bureau_identifier' => $operation->getBureau()->getCode(),
-                'cashier_id' => $operation->getCashierId(),
-                'operation_date' => $operation->getOperationDate()->format('dmYHis'),
-                'currency_amount' => sprintf('%018.3f', (float)$operation->getCurrencyAmount()),
-                'currency_code' => $operation->getCurrencyCode(),
-                'currency_denominations' => $operation->getCurrencyDenominations() ?: '',
-                'exchange_rate' => sprintf('%012.8f', (float)$operation->getExchangeRate()),
-                'dinar_counter_value' => sprintf('%015.3f', (float)$operation->getDinarCounterValue()),
-                'operation_type' => $operation->getOperationType(),
-                'authorized_intermediary_for_sale' => $operation->getAuthorizedIntermediaryForSale(),
-                'authorized_intermediary_for_domiciliation' => $operation->getAuthorizedIntermediaryForDomiciliation(),
-                'sale_voucher_ia' => $operation->getSaleVoucherIa(),
-                'deposit_voucher_ia' => $operation->getDepositVoucherIa(),
-                'account_withdrawal_voucher' => $operation->getAccountWithdrawalVoucher(),
-                'operation_nature_code_av' => $operation->getOperationNatureCodeAv(),
-                'operation_nature_code_bp' => $operation->getOperationNatureCodeBp(),
-                'bct_authorization_number' => null, // Champ non disponible dans l'entité
-                'bct_authorization_date' => null, // Champ non disponible dans l'entité
-                'mission_order_number' => null, // Champ non disponible dans l'entité
-                'mission_order_date' => null, // Champ non disponible dans l'entité
-                'client_identifier_type' => $operation->getClientIdentifierType(),
-                'client_identifier_code' => $operation->getClientIdentifierCode(),
-                'client_last_name' => $operation->getClientLastName(),
-                'client_first_name' => $operation->getClientFirstName(),
-                'country_of_origin_code' => $operation->getCountryOfOriginCode(),
-                'client_nationality' => $operation->getClientNationality(),
-                'purchase_voucher_number' => null, // Champ non disponible dans l'entité
-                'customs_declaration_number' => null, // Champ non disponible dans l'entité
-                'customs_declaration_date' => null, // Champ non disponible dans l'entité
-                'export_authorization_number' => null, // Champ non disponible dans l'entité
-                'initial_sale_voucher' => null, // Champ non disponible dans l'entité
-                'initial_sale_intermediary' => null, // Champ non disponible dans l'entité
-                'initial_purchase_voucher_nr' => null, // Champ non disponible dans l'entité
-                'initial_purchase_intermediary_nr' => null // Champ non disponible dans l'entité
-            ],
-            // Données d'affichage simplifiées pour l'interface
-            'display' => [
-                'id' => $operation->getId(),
-                'date' => $operation->getOperationDate()->format('d/m/Y'),
-                'operation_date' => $operation->getOperationDate()->format('Y-m-d'),
-                'operation_number' => 'OP-' . $operation->getOperationDate()->format('Y') . '-' . str_pad($operation->getId(), 3, '0', STR_PAD_LEFT),
-                'operation_type' => $operation->getOperationType(),
-                'type_label' => $this->getOperationTypeLabel($operation->getOperationType()),
-                'currency_code' => $operation->getCurrencyCode(),
-                'currency_name' => $this->getCurrencyName($operation->getCurrencyCode()),
-                'currency_amount' => (float)$operation->getCurrencyAmount(),
-                'exchange_rate' => (float)$operation->getExchangeRate(),
-                'dinar_counter_value' => (float)$operation->getDinarCounterValue(),
-                'client_first_name' => $operation->getClientFirstName() ?: '',
-                'client_last_name' => $operation->getClientLastName() ?: '',
-                'client_name' => $clientName ?: 'Client non spécifié',
-                'client_identifier_code' => $operation->getClientIdentifierCode() ?: '',
-                'cashier_id' => $cashierId ?: 'N/A',
-                'status' => 'VALIDEE',
-                'created_at' => $operation->getCreatedAt()->format('Y-m-d H:i:s')
-            ]
-        ];
-    }
 
     /**
      * Get operations for a specific bureau and month/year
      */
     private function getOperationsForBureau($bureau, $month = null, $year = null): array
     {
-        $queryBuilder = $this->operationRepository->createQueryBuilder('o')
-            ->where('o.bureau = :bureau')
-            ->setParameter('bureau', $bureau);
-
-        if ($month && $year) {
-            $startDate = new \DateTimeImmutable("$year-$month-01");
-            $endDate = $startDate->modify('last day of this month')->setTime(23, 59, 59);
-
-            $queryBuilder->andWhere('o.operationDate >= :startDate')
-                       ->andWhere('o.operationDate <= :endDate')
-                       ->setParameter('startDate', $startDate)
-                       ->setParameter('endDate', $endDate);
-        } elseif ($year) {
-            $startDate = new \DateTimeImmutable("$year-01-01");
-            $endDate = new \DateTimeImmutable("$year-12-31 23:59:59");
-
-            $queryBuilder->andWhere('o.operationDate >= :startDate')
-                       ->andWhere('o.operationDate <= :endDate')
-                       ->setParameter('startDate', $startDate)
-                       ->setParameter('endDate', $endDate);
-        }
-
-        return $queryBuilder->getQuery()->getResult();
+        return $this->monthlyDeclarationService->getOperationsForBureau($bureau, $month, $year);
     }
 
     /**
@@ -1364,32 +927,143 @@ class MonthlyDeclarationController extends AbstractController
             }
 
             $status = $data['status'];
-            $validStatuses = ['BROUILLON', 'SOUMISE', 'ACCEPTEE', 'REJETEE'];
+            $validationResult = $data['bct_validation_result'] ?? null;
 
-            if (!in_array($status, $validStatuses)) {
-                return $this->json([
-                    'success' => false,
-                    'message' => 'Statut invalide'
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            // Find the declaration (this would need to be implemented with actual MonthlyDeclaration entity)
-            // For now, we'll return a success response
+            // Use the DeclarationStatusService to update the status
+            $result = $this->declarationStatusService->updateDeclarationStatus($id, $status, $validationResult);
 
             return $this->json([
                 'success' => true,
                 'message' => 'Statut mis à jour avec succès',
-                'data' => [
-                    'id' => $id,
-                    'status' => $status,
-                    'updated_at' => date('Y-m-d H:i:s')
-                ]
+                'data' => $result
+            ]);
+
+        } catch (\InvalidArgumentException $e) {
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], Response::HTTP_BAD_REQUEST);
+        } catch (\Exception $e) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Erreur lors de la mise à jour du statut: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Submit declaration to BCT and handle validation result
+     */
+    #[Route('/{id}/submit', name: 'submit_declaration', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function submitDeclaration(int $id, Request $request): JsonResponse
+    {
+        try {
+            $data = json_decode($request->getContent(), true);
+
+            if (!$data) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Données de validation manquantes'
+                ], Response::HTTP_BAD_REQUEST);
+            }
+
+            // Use the application service to handle the submission
+            $result = $this->monthlyDeclarationApplicationService->submitDeclarationToBCT($id, $data);
+
+            return $this->json($result);
+
+        } catch (\InvalidArgumentException $e) {
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], Response::HTTP_BAD_REQUEST);
+        } catch (\Exception $e) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Erreur lors de la soumission de la déclaration: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Validate a declaration and update its status to VALIDE if validation passes
+     */
+    #[Route('/{id}/validate', name: 'validate_declaration', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function validateDeclaration(int $id): JsonResponse
+    {
+        try {
+            // Use the application service to validate the declaration
+            $result = $this->monthlyDeclarationApplicationService->validateDeclaration($id);
+
+            return $this->json([
+                'success' => true,
+                'message' => $result['is_valid'] ? 'Déclaration validée avec succès' : 'Déclaration invalide',
+                'data' => $result,
+                'is_valid' => $result['is_valid']
+            ]);
+
+        } catch (\InvalidArgumentException $e) {
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], Response::HTTP_BAD_REQUEST);
+        } catch (\Exception $e) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Erreur lors de la validation: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Check if a declaration can be submitted (prevent duplicates)
+     */
+    #[Route('/{id}/can-submit', name: 'can_submit_declaration', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function canSubmitDeclaration(int $id): JsonResponse
+    {
+        try {
+            $canSubmit = $this->declarationStatusService->canSubmitDeclaration($id);
+
+            $declaration = $this->monthlyDeclarationRepository->find($id);
+            if (!$declaration) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Déclaration non trouvée'
+                ], Response::HTTP_NOT_FOUND);
+            }
+
+            $currentStatus = $declaration->getStatus();
+            $message = '';
+
+            if ($canSubmit) {
+                $message = 'La déclaration peut être soumise';
+            } else {
+                switch ($currentStatus) {
+                    case 'VALIDE':
+                        $message = 'Cette déclaration a déjà été validée et ne peut pas être resoumise';
+                        break;
+                    case 'SOUMISE':
+                        $message = 'Cette déclaration est en cours de traitement';
+                        break;
+                    default:
+                        $message = 'Cette déclaration ne peut pas être soumise dans son état actuel';
+                }
+            }
+
+            return $this->json([
+                'success' => true,
+                'can_submit' => $canSubmit,
+                'current_status' => $currentStatus,
+                'message' => $message
             ]);
 
         } catch (\Exception $e) {
             return $this->json([
                 'success' => false,
-                'message' => 'Erreur lors de la mise à jour du statut: ' . $e->getMessage()
+                'message' => 'Erreur lors de la vérification: ' . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
@@ -1428,17 +1102,32 @@ class MonthlyDeclarationController extends AbstractController
                 // Try to fetch the actual monthly declaration by ID
                 $monthlyDeclaration = $this->monthlyDeclarationRepository->find($id);
 
-                if ($monthlyDeclaration && $monthlyDeclaration->getBureau() === $bureau) {
-                    $declarationPeriod = $monthlyDeclaration->getDeclarationPeriod();
-                    $periodParts = explode('/', $declarationPeriod);
-                    $month = (int)$periodParts[0];
-                    $year = (int)$periodParts[1];
-                } else {
-                    // Fallback to current month if declaration not found
-                    $declarationPeriod = date('m/Y');
-                    $month = (int)date('m');
-                    $year = (int)date('Y');
+                if (!$monthlyDeclaration) {
+                    return $this->json([
+                        'success' => false,
+                        'message' => 'Déclaration non trouvée'
+                    ], Response::HTTP_NOT_FOUND);
                 }
+
+                if ($monthlyDeclaration->getBureau() !== $bureau) {
+                    return $this->json([
+                        'success' => false,
+                        'message' => 'Accès non autorisé à cette déclaration'
+                    ], Response::HTTP_FORBIDDEN);
+                }
+
+                // Check if declaration is VALIDE before allowing PDF download
+                if ($monthlyDeclaration->getStatus() !== 'VALIDE') {
+                    return $this->json([
+                        'success' => false,
+                        'message' => 'Le PDF ne peut être téléchargé que pour les déclarations validées. Statut actuel: ' . $monthlyDeclaration->getStatus()
+                    ], Response::HTTP_BAD_REQUEST);
+                }
+
+                $declarationPeriod = $monthlyDeclaration->getDeclarationPeriod();
+                $periodParts = explode('/', $declarationPeriod);
+                $month = (int)$periodParts[0];
+                $year = (int)$periodParts[1];
             } else {
                 // Default to current month
                 $declarationPeriod = date('m/Y');
@@ -1458,7 +1147,7 @@ class MonthlyDeclarationController extends AbstractController
             $operationEntities = $this->operationRepository->findByBureauAndMonth($bureau, $year, $month);
 
             // Convert Operation entities to array format expected by PDF service
-            $operations = $this->convertOperationsToArray($operationEntities);
+            $operations = $this->operationFormattingService->convertOperationsToArray($operationEntities);
 
             // Generate PDF
             $pdfContent = $this->pdfGenerationService->generateDeclarationPdf(
@@ -1467,12 +1156,13 @@ class MonthlyDeclarationController extends AbstractController
                 $bureau
             );
 
-            // Create response
+            // Return PDF as blob response for direct download
+            $filename = sprintf('declaration_%s_%s.pdf', str_replace('/', '', $declarationPeriod), $bureau->getCode());
+
             $response = new Response($pdfContent);
             $response->headers->set('Content-Type', 'application/pdf');
-            $response->headers->set('Content-Disposition',
-                'attachment; filename="declaration_' . $declarationPeriod . '_' . $bureau->getCode() . '.pdf"'
-            );
+            $response->headers->set('Content-Disposition', 'attachment; filename="' . $filename . '"');
+            $response->headers->set('Content-Length', strlen($pdfContent));
 
             return $response;
 
@@ -1489,20 +1179,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function getDeclarationStatusForMonth($bureau, $month = null, $year = null): string
     {
-        if (!$month || !$year) {
-            return 'NON_DECLAREE';
-        }
-
-        // Check if there are operations for this month
-        $operations = $this->getOperationsForBureau($bureau, $month, $year);
-
-        if (empty($operations)) {
-            return 'NON_DECLAREE';
-        }
-
-        // For now, we'll assume if there are operations, they are declared
-        // In a real system, you would check a declarations table
-        return 'DECLAREE';
+        return $this->monthlyDeclarationService->getDeclarationStatusForMonth($bureau, $month, $year);
     }
 
     /**
@@ -1529,7 +1206,7 @@ class MonthlyDeclarationController extends AbstractController
             $declarationPeriod = sprintf('%02d/%04d', $month, $year);
 
             // Generate sample operations for this month
-            $operations = $this->generateSampleBctOperations($bureau, $month, $year);
+            $operations = $this->operationFormattingService->generateSampleBctOperations($bureau, $month, $year);
 
             $totalOperations = count($operations);
             $totalAchats = 0;
@@ -1570,103 +1247,7 @@ class MonthlyDeclarationController extends AbstractController
         return $declarations;
     }
 
-    /**
-     * Generate sample BCT operations
-     */
-    private function generateSampleBctOperations($bureau, int $month, int $year): array
-    {
-        $operations = [];
-        $operationCount = rand(3, 8);
 
-        $currencies = [
-            ['code' => '840', 'name' => 'USD'],
-            ['code' => '978', 'name' => 'EUR'],
-            ['code' => '826', 'name' => 'GBP']
-        ];
-
-        $operationTypes = ['A0', 'A1', 'V0', 'V1'];
-
-        for ($i = 0; $i < $operationCount; $i++) {
-            $currency = $currencies[array_rand($currencies)];
-            $operationType = $operationTypes[array_rand($operationTypes)];
-            $amount = rand(100, 2000);
-            $rate = rand(280, 350) / 100;
-            $dinarValue = $amount * $rate;
-
-            $day = rand(1, 28);
-            $hour = rand(8, 17);
-            $minute = rand(0, 59);
-
-            $operations[] = [
-                'header' => [
-                    'record_type' => 'E',
-                    'office_id' => $bureau->getCode(),
-                    'declaration_period' => sprintf('%02d/%04d', $month, $year),
-                    'counter_value_dinars' => sprintf('%.2f', $dinarValue),
-                    'number_of_entries' => '1'
-                ],
-                'detail' => [
-                    'record_type' => 'D',
-                    'bureau_identifier' => $bureau->getCode(),
-                    'cashier_id' => 'CAISSIER01',
-                    'operation_date' => sprintf('%02d/%02d/%04d %02d:%02d:00', $day, $month, $year, $hour, $minute),
-                    'currency_amount' => sprintf('%.2f', $amount),
-                    'currency_code' => $currency['code'],
-                    'currency_denominations' => $this->generateDenominations($amount),
-                    'exchange_rate' => sprintf('%.3f', $rate),
-                    'dinar_counter_value' => sprintf('%.2f', $dinarValue),
-                    'operation_type' => $operationType,
-                    'operation_nature_code_av' => strpos($operationType, 'A') === 0 ? '1' : '8',
-                    'operation_nature_code_bp' => '0520',
-                    'client_identifier_type' => rand(0, 1) ? 'C' : 'E',
-                    'client_identifier_code' => $this->generateClientId(),
-                    'client_last_name' => $this->generateClientName(),
-                    'client_first_name' => $this->generateFirstName(),
-                    'client_nationality' => 'Tunisienne',
-                    'country_of_origin_code' => '788'
-                ]
-            ];
-        }
-
-        return $operations;
-    }
-
-    private function generateDenominations(float $amount): string
-    {
-        $denominations = [];
-        $remaining = $amount;
-
-        $bills = [500, 200, 100, 50, 20, 10, 5];
-
-        foreach ($bills as $bill) {
-            if ($remaining >= $bill) {
-                $count = intval($remaining / $bill);
-                if ($count > 0) {
-                    $denominations[] = $bill . '*' . $count;
-                    $remaining -= $bill * $count;
-                }
-            }
-        }
-
-        return implode('+', $denominations);
-    }
-
-    private function generateClientId(): string
-    {
-        return sprintf('%08d', rand(10000000, 99999999));
-    }
-
-    private function generateClientName(): string
-    {
-        $names = ['Ben Ahmed', 'Trabelsi', 'Bouazizi', 'Khelifi', 'Mansouri', 'Gharbi', 'Sassi', 'Jemli'];
-        return $names[array_rand($names)];
-    }
-
-    private function generateFirstName(): string
-    {
-        $names = ['Mohamed', 'Ahmed', 'Fatma', 'Amel', 'Karim', 'Sonia', 'Hedi', 'Leila'];
-        return $names[array_rand($names)];
-    }
 
     /**
      * Get example monthly declarations from database in BCT hierarchical format (Public endpoint for testing)
@@ -1826,37 +1407,7 @@ class MonthlyDeclarationController extends AbstractController
         }
     }
 
-    /**
-     * Convert Operation entities to array format for PDF generation
-     */
-    private function convertOperationsToArray(array $operationEntities): array
-    {
-        $operations = [];
 
-        foreach ($operationEntities as $operation) {
-            $operations[] = [
-                'operation_type' => $operation->getOperationType(),
-                'currency_code' => $operation->getCurrencyCode(),
-                'currency_amount' => $operation->getCurrencyAmount(),
-                'exchange_rate' => $operation->getExchangeRate(),
-                'dinar_counter_value' => $operation->getDinarCounterValue(),
-                'amount_tnd' => $operation->getDinarCounterValue(), // Same as dinar_counter_value
-                'operation_date' => $operation->getOperationDate()->format('Y-m-d'),
-                'client_last_name' => $operation->getClientLastName(),
-                'client_first_name' => $operation->getClientFirstName() ?? '',
-                'client_cin' => $operation->getClientIdentifierCode(),
-                'client_identifier_type' => $operation->getClientIdentifierType(),
-                'client_nationality' => $operation->getClientNationality(),
-                'country_of_origin_code' => $operation->getCountryOfOriginCode(),
-                'cashier_id' => $operation->getCashierId(),
-                'operation_nature_code_av' => $operation->getOperationNatureCodeAv(),
-                'operation_nature_code_bp' => $operation->getOperationNatureCodeBp(),
-                'currency_denominations' => $operation->getCurrencyDenominations()
-            ];
-        }
-
-        return $operations;
-    }
 
     /**
      * Get sample operations for PDF generation (fallback method)

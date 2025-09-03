@@ -348,15 +348,30 @@
           <i class="fas fa-times"></i>
           Fermer
         </button>
+
+        <!-- PDF Download Button - Only show when status is VALIDE -->
         <button
+          *ngIf="selectedDeclaration && selectedDeclaration.status === 'VALIDE'"
           type="button"
-          class="btn btn-primary btn-declare"
+          class="btn btn-info"
+          (click)="downloadDeclarationPDF()"
+          [disabled]="isDownloadingPDF">
+          <i class="fas fa-file-pdf" *ngIf="!isDownloadingPDF"></i>
+          <i class="fas fa-spinner fa-spin" *ngIf="isDownloadingPDF"></i>
+          {{ isDownloadingPDF ? 'Téléchargement...' : 'Télécharger PDF' }}
+        </button>
+
+        <!-- Declare Button - Only show when status is not VALIDE -->
+        <button
+          *ngIf="selectedDeclaration && selectedDeclaration.status !== 'VALIDE'"
+          type="button"
+          [class]="'btn btn-declare ' + (isDeclarationFinal(selectedDeclaration.status) ? 'btn-success' : 'btn-primary')"
           (click)="declareToBC()"
-          [disabled]="isDeclaringToBCT"
-          *ngIf="selectedDeclaration">
-          <i class="fas fa-paper-plane" *ngIf="!isDeclaringToBCT"></i>
+          [disabled]="isDeclaringToBCT || isDeclarationFinal(selectedDeclaration.status)">
+          <i class="fas fa-paper-plane" *ngIf="!isDeclaringToBCT && !isDeclarationFinal(selectedDeclaration.status)"></i>
           <i class="fas fa-spinner fa-spin" *ngIf="isDeclaringToBCT"></i>
-          {{ isDeclaringToBCT ? 'Déclaration en cours...' : 'Déclarer' }}
+          <i class="fas fa-check" *ngIf="isDeclarationFinal(selectedDeclaration.status)"></i>
+          {{ getDeclarationButtonText() }}
         </button>
       </div>
     </div>

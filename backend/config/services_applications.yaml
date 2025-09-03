@@ -1,0 +1,19 @@
+# Configuration des services d'application
+services:
+    # FileValidationApp Services
+    App\Applications\FileValidationApp\Services\FileValidationApplicationService: ~
+
+    # OperationApp Services
+    App\Applications\OperationApp\Services\OperationApplicationService: ~
+
+    # DeclarationValidationApp Services
+    App\Applications\DeclarationValidationApp\Services\DeclarationValidationApplicationService: ~
+
+    # PublicBctApp Services
+    App\Applications\PublicBctApp\Services\PublicBctApplicationService: ~
+
+    # MonthlyDeclarationApp Services
+    App\Applications\MonthlyDeclarationApp\Services\MonthlyDeclarationApplicationService: ~
+
+    # AuthApp Services
+    App\Applications\AuthApp\Services\AuthenticationApplicationService: ~
