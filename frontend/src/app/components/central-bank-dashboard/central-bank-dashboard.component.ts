@@ -310,7 +310,7 @@ export class CentralBankDashboardComponent implements OnInit {
             d.bureauChangeId === bureau.id &&
             d.mois === this.filtres.mois
           );
-          return declaration && declaration.statut === 'VALIDEE';
+          return declaration && declaration.statut === 'ACCEPTEE';
         });
         return;
       case 'NON_DECLAREE':
@@ -418,7 +418,7 @@ export class CentralBankDashboardComponent implements OnInit {
     const labels: { [key: string]: string } = {
       'BROUILLON': 'Brouillon',
       'SOUMISE': 'Soumise',
-      'VALIDEE': 'Validée',
+      'ACCEPTEE': 'Acceptée',
       'REJETEE': 'Rejetée'
     };
     return labels[statut] || statut;
@@ -718,7 +718,7 @@ export class CentralBankDashboardComponent implements OnInit {
             total_amount_ventes: operationsJanvier
               .filter(op => op.type_label.includes('Vente'))
               .reduce((sum, op) => sum + (op.dinar_counter_value || 0), 0),
-            status: index === 0 ? 'VALIDEE' : index === 1 ? 'SOUMISE' : 'BROUILLON',
+            status: index === 0 ? 'ACCEPTEE' : index === 1 ? 'SOUMISE' : 'BROUILLON',
             date_creation: '2025-01-01',
             date_submission: index === 0 ? '2025-01-15' : undefined,
             operations: operationsJanvier
@@ -736,7 +736,7 @@ export class CentralBankDashboardComponent implements OnInit {
             total_amount_ventes: operationsDecembre
               .filter(op => op.type_label.includes('Vente'))
               .reduce((sum, op) => sum + (op.dinar_counter_value || 0), 0),
-            status: 'VALIDEE',
+            status: 'ACCEPTEE',
             date_creation: '2024-12-01',
             date_submission: '2024-12-15',
             operations: operationsDecembre
@@ -806,7 +806,7 @@ export class CentralBankDashboardComponent implements OnInit {
         dinar_counter_value: Math.round(dinarCounterValue * 1000) / 1000, // 3 décimales
         client_name: client.name,
         client_identifier_code: client.id,
-        status: Math.random() > 0.1 ? 'VALIDEE' : Math.random() > 0.5 ? 'EN_ATTENTE' : 'DECLAREE',
+        status: Math.random() > 0.1 ? 'ACCEPTEE' : Math.random() > 0.5 ? 'EN_ATTENTE' : 'DECLAREE',
         bureau: {
           id: '1',
           code: 'BC001',
@@ -945,7 +945,7 @@ export class CentralBankDashboardComponent implements OnInit {
         dinar_counter_value: Math.round(dinarCounterValue * 1000) / 1000,
         client_name: client.name,
         client_identifier_code: client.id,
-        status: Math.random() > 0.1 ? 'VALIDEE' : Math.random() > 0.5 ? 'EN_ATTENTE' : 'DECLAREE',
+        status: Math.random() > 0.1 ? 'ACCEPTEE' : Math.random() > 0.5 ? 'EN_ATTENTE' : 'DECLAREE',
         bureau: {
           id: '1',
           code: 'BC001',
@@ -970,7 +970,7 @@ export class CentralBankDashboardComponent implements OnInit {
 
   getStatusClass(status: string): string {
     switch (status) {
-      case 'VALIDEE': return 'validated';
+      case 'ACCEPTEE': return 'validated';
       case 'EN_ATTENTE': return 'pending';
       case 'DECLAREE': return 'rejected';
       default: return 'pending';

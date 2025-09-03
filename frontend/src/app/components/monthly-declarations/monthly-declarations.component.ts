@@ -40,7 +40,7 @@ export class MonthlyDeclarationsComponent implements OnInit {
   statutOptions = [
     { value: 'BROUILLON', label: 'Brouillon' },
     { value: 'SOUMISE', label: 'Soumise' },
-    { value: 'VALIDEE', label: 'Validée' },
+    { value: 'ACCEPTEE', label: 'Acceptée' },
     { value: 'REJETEE', label: 'Rejetée' }
   ];
 

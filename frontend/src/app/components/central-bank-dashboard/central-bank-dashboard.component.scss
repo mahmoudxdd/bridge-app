@@ -1,6 +1,6 @@
 // Design moderne et incroyable pour le dashboard de la banque centrale
 .central-bank-dashboard {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #0a2463 0%,#1a3a8a 100%);
   min-height: 100vh;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   color: white;
@@ -289,10 +289,10 @@
       // Couleurs spécifiques pour chaque carte
       &.total {
         .card-icon {
-          color: #667eea;
+          color: #0a2463;
           text-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
         }
-        .card-value { color: #667eea; }
+        .card-value { color: #0a2463; }
       }
 
       &.declared {
@@ -404,7 +404,7 @@
           }
 
           option {
-            background: #764ba2;
+            background:#1a3a8a;
             color: white;
           }
         }
@@ -530,7 +530,7 @@
           }
 
           option {
-            background: #764ba2;
+            background:#1a3a8a;
             color: white;
           }
         }
@@ -704,7 +704,7 @@
     }
 
     &.btn-primary {
-      background: linear-gradient(45deg, #667eea, #764ba2);
+      background: linear-gradient(45deg, #0a2463,#1a3a8a);
       color: white;
       border: 1px solid rgba(255, 255, 255, 0.2);
 
@@ -1790,7 +1790,7 @@
     border: 1px solid #e5e7eb;
 
     .section-header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #0a2463 0%,#1a3a8a 100%);
       color: white;
       padding: 1.5rem 2rem;
       display: flex;
@@ -2095,7 +2095,7 @@
       animation: slideUp 0.4s ease;
 
       .modal-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(135deg, #0a2463 0%,#1a3a8a 100%);
         color: white;
         padding: 1.5rem 2rem;
         border-radius: 20px 20px 0 0;
@@ -2551,7 +2551,7 @@
       bottom: 0;
       width: 0;
       height: 2px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #0a2463 0%,#1a3a8a 100%);
       transition: width 0.3s ease;
     }
 
@@ -2570,7 +2570,7 @@
       width: 50px;
       height: 50px;
       border: 4px solid #e5e7eb;
-      border-top: 4px solid #667eea;
+      border-top: 4px solid #0a2463;
       border-radius: 50%;
       animation: spin 1s linear infinite;
       margin: 0 auto 1rem auto;
@@ -2599,7 +2599,7 @@
       margin-bottom: 2rem;
 
       .summary-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(135deg, #0a2463 0%,#1a3a8a 100%);
         color: white;
         padding: 1.5rem;
         border-radius: 12px;

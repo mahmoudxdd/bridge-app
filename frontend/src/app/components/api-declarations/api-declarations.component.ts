@@ -166,6 +166,7 @@ export class ApiDeclarationsComponent implements OnInit {
   operationsForDeclaration: any[] = [];
   showExportDropdown = false;
   isSubmittingDeclaration = false;
+  isDownloadingPDF = false;
 
 
 
@@ -700,6 +701,40 @@ export class ApiDeclarationsComponent implements OnInit {
   }
 
   /**
+   * Update declaration status after BCT validation
+   */
+  updateDeclarationStatus(declarationId: number, status: 'ACCEPTEE' | 'REJETEE', validationResult: any): void {
+    const token = localStorage.getItem('bridge_auth_token');
+    if (!token) {
+      console.error('No authentication token found');
+      return;
+    }
+
+    const headers = { 'Authorization': `Bearer ${token}` };
+    const updateData = {
+      status: status,
+      bct_validation_result: validationResult,
+      bct_validation_message: status === 'ACCEPTEE' ? 'Déclaration acceptée par la BCT' : 'Déclaration rejetée par la BCT'
+    };
+
+    this.http.put(`http://localhost:8000/api/monthly-declarations/${declarationId}/status`, updateData, { headers })
+      .subscribe({
+        next: (response) => {
+          console.log('Declaration status updated:', response);
+          // Update local declaration status
+          if (this.selectedDeclaration) {
+            this.selectedDeclaration.status = status;
+          }
+          // Reload declarations to reflect changes
+          this.loadMyDeclarations();
+        },
+        error: (error) => {
+          console.error('Error updating declaration status:', error);
+        }
+      });
+  }
+
+  /**
    * Declare monthly declaration to BCT
    */
   declareToBC(): void {
@@ -764,7 +799,8 @@ export class ApiDeclarationsComponent implements OnInit {
             const validation = result.validation_result;
 
             if (validation.is_valid) {
-              // Show success modal
+              // Update status to ACCEPTEE and show success modal
+              this.updateDeclarationStatus(this.selectedDeclaration!.id, 'ACCEPTEE', validation);
               this.validationSuccessDetails = {
                 period: this.selectedDeclaration?.declaration_period,
                 bureau: this.bureauInfo?.name || 'Bureau inconnu',
@@ -773,11 +809,13 @@ export class ApiDeclarationsComponent implements OnInit {
               };
               this.showSuccessModal = true;
             } else {
-              // Show error modal and prepare error data
+              // Update status to REJETEE and show error modal
+              this.updateDeclarationStatus(this.selectedDeclaration!.id, 'REJETEE', validation);
               this.handleValidationErrors(validation, result.data);
             }
           } else if (!result.is_valid) {
-            // Direct validation result (error case)
+            // Direct validation result (error case) - update status to REJETEE
+            this.updateDeclarationStatus(this.selectedDeclaration!.id, 'REJETEE', result);
             this.handleValidationErrors(result, {
               declaration_period: this.selectedDeclaration?.declaration_period,
               bureau_code: this.bureauInfo?.code || 'UNKNOWN',
@@ -871,6 +909,54 @@ export class ApiDeclarationsComponent implements OnInit {
   closeSuccessModal(): void {
     this.showSuccessModal = false;
     this.validationSuccessDetails = null;
+  }
+
+  /**
+   * Download declaration PDF
+   */
+  downloadDeclarationPDF(): void {
+    if (!this.selectedDeclaration) {
+      console.error('No declaration selected for PDF download');
+      return;
+    }
+
+    this.isDownloadingPDF = true;
+
+    const token = localStorage.getItem('bridge_auth_token');
+    if (!token) {
+      console.error('No authentication token found');
+      this.isDownloadingPDF = false;
+      return;
+    }
+
+    const headers = { 'Authorization': `Bearer ${token}` };
+
+    // Call the PDF generation endpoint
+    this.http.get(`http://localhost:8000/api/monthly-declarations/${this.selectedDeclaration.id}/pdf`,
+      {
+        headers,
+        responseType: 'blob'
+      })
+      .subscribe({
+        next: (pdfBlob) => {
+          // Create download link
+          const url = window.URL.createObjectURL(pdfBlob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `declaration_${this.selectedDeclaration?.declaration_period}_${this.bureauInfo?.code || 'bureau'}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+
+          this.isDownloadingPDF = false;
+        },
+        error: (error) => {
+          console.error('Error downloading PDF:', error);
+          this.isDownloadingPDF = false;
+          alert('Erreur lors du téléchargement du PDF. Veuillez réessayer.');
+        }
+      });
   }
 
   /**

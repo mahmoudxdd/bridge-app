@@ -13,7 +13,7 @@ export interface MonthlyDeclaration {
   total_ventes: number;
   total_amount_achats: number;
   total_amount_ventes: number;
-  status: 'BROUILLON' | 'SOUMISE' | 'VALIDEE' | 'REJETEE';
+  status: 'BROUILLON' | 'SOUMISE' | 'ACCEPTEE' | 'REJETEE';
   date_creation?: string;
   date_submission?: string;
   operations: Operation[];
@@ -97,7 +97,7 @@ export interface Operation {
   dinar_counter_value?: number;
   client_name: string;
   client_identifier_code: string;
-  status: 'EN_ATTENTE' | 'VALIDEE' | 'DECLAREE';
+  status: 'EN_ATTENTE' | 'ACCEPTEE' | 'DECLAREE';
   bureau: {
     id: string;
     name: string;

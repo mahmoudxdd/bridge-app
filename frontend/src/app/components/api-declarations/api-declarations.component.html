@@ -402,6 +402,11 @@
       </div>
 
       <div class="modal-footer">
+        <button class="btn btn-primary" (click)="downloadDeclarationPDF()" [disabled]="isDownloadingPDF">
+          <i class="fas fa-download" *ngIf="!isDownloadingPDF"></i>
+          <i class="fas fa-spinner fa-spin" *ngIf="isDownloadingPDF"></i>
+          {{ isDownloadingPDF ? 'Génération en cours...' : 'Télécharger PDF' }}
+        </button>
         <button class="btn btn-success" (click)="closeSuccessModal()">
           <i class="fas fa-check"></i>
           Parfait

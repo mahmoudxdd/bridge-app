@@ -25,7 +25,7 @@
 }
 
 .popup-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #0a2463 0%,#1a3a8a 100%);
   color: white;
   padding: 20px;
   display: flex;
@@ -94,7 +94,7 @@
         left: 0;
         right: 0;
         height: 6px;
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(90deg, #0a2463 0%,#1a3a8a 100%);
         border-radius: 20px 20px 0 0;
       }
 
@@ -123,7 +123,7 @@
         align-items: center;
         justify-content: center;
         margin-bottom: 12px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(135deg, #0a2463 0%,#1a3a8a 100%);
         box-shadow: 0 6px 18px rgba(102, 126, 234, 0.4);
         position: relative;
 
@@ -137,7 +137,7 @@
           content: '';
           position: absolute;
           inset: -2px;
-          background: linear-gradient(135deg, #667eea, #764ba2, #667eea);
+          background: linear-gradient(135deg, #0a2463,#1a3a8a, #0a2463);
           border-radius: 22px;
           z-index: -1;
           opacity: 0;
@@ -166,7 +166,7 @@
           display: block;
           line-height: 1.2;
           margin-bottom: 2px;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #0a2463 0%,#1a3a8a 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;

@@ -38,7 +38,7 @@ class MonthlyDeclaration
     private ?int $year = null;
 
     #[ORM\Column(type: 'string', length: 20)]
-    #[Assert\Choice(choices: ['BROUILLON', 'SOUMISE', 'VALIDEE', 'REJETEE'], message: 'Statut invalide.')]
+    #[Assert\Choice(choices: ['BROUILLON', 'SOUMISE', 'ACCEPTEE', 'REJETEE'], message: 'Statut invalide.')]
     private ?string $status = 'BROUILLON';
 
     #[ORM\Column(type: 'integer', nullable: true)]
@@ -78,6 +78,12 @@ class MonthlyDeclaration
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
+
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $bctValidationResult = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $bctValidationMessage = null;
 
     public function __construct()
     {
@@ -340,7 +346,29 @@ class MonthlyDeclaration
             5 => 'Mai', 6 => 'Juin', 7 => 'Juillet', 8 => 'Août',
             9 => 'Septembre', 10 => 'Octobre', 11 => 'Novembre', 12 => 'Décembre'
         ];
-        
+
         return $months[$this->month] ?? '';
+    }
+
+    public function getBctValidationResult(): ?array
+    {
+        return $this->bctValidationResult;
+    }
+
+    public function setBctValidationResult(?array $bctValidationResult): static
+    {
+        $this->bctValidationResult = $bctValidationResult;
+        return $this;
+    }
+
+    public function getBctValidationMessage(): ?string
+    {
+        return $this->bctValidationMessage;
+    }
+
+    public function setBctValidationMessage(?string $bctValidationMessage): static
+    {
+        $this->bctValidationMessage = $bctValidationMessage;
+        return $this;
     }
 }

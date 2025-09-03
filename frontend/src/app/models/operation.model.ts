@@ -39,7 +39,7 @@ export interface Operation {
   numeroBordereauEmission?: string;
   referenceTransaction?: string;
 
-  statut: 'EN_ATTENTE' | 'VALIDEE' | 'DECLAREE' | 'ANNULEE';
+  statut: 'EN_ATTENTE' | 'ACCEPTEE' | 'DECLAREE' | 'ANNULEE';
   commentaire?: string;
   pieceJustificative?: string;
   createdAt: Date;
@@ -69,7 +69,7 @@ export interface DeclarationMensuelle {
   totalAchats: number;
   totalVentes: number;
   totalOperations: number;
-  statut: 'BROUILLON' | 'SOUMISE' | 'VALIDEE' | 'REJETEE';
+  statut: 'BROUILLON' | 'SOUMISE' | 'ACCEPTEE' | 'REJETEE';
   dateCreation: Date;
   dateSoumission?: Date;
   dateValidation?: Date;
