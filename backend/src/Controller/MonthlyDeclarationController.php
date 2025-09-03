@@ -892,7 +892,7 @@ class MonthlyDeclarationController extends AbstractController
 
     private function getMonthlyDeclarationsData(Bureau $bureau): array
     {
-        return $this->monthlyDeclarationService->getMonthlyDeclarationsData($bureau);
+        return $this->monthlyDeclarationApplicationService->getMonthlyDeclarationsData($bureau);
     }
 
 
@@ -906,7 +906,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function getOperationsForBureau($bureau, $month = null, $year = null): array
     {
-        return $this->monthlyDeclarationService->getOperationsForBureau($bureau, $month, $year);
+        return $this->monthlyDeclarationApplicationService->getOperationsForBureau($bureau, $month, $year);
     }
 
     /**
@@ -1179,7 +1179,7 @@ class MonthlyDeclarationController extends AbstractController
      */
     private function getDeclarationStatusForMonth($bureau, $month = null, $year = null): string
     {
-        return $this->monthlyDeclarationService->getDeclarationStatusForMonth($bureau, $month, $year);
+        return $this->monthlyDeclarationApplicationService->getDeclarationStatusForMonth($bureau, $month, $year);
     }
 
     /**
