@@ -3,6 +3,7 @@
 # ===================================
 
 stages:
+  - ai-review
   - test
   - build
   - deploy
@@ -232,4 +233,25 @@ cleanup:
   script:
     - echo "Cleaning up old artifacts..."
   when: always
+  allow_failure: true
+
+# ===================================
+# AI COMMIT REVIEW (automatic, every push)
+# ===================================
+
+ai-commit-review:
+  stage: ai-review
+  image: php:8.3-cli
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git unzip libzip-dev zip > /dev/null
+    - docker-php-ext-install zip > /dev/null
+  script:
+    - git clone --depth 1 "https://oauth2:${GITLAB_TOKEN}@gitlab.com/alaabenterdayet1-group/commit-reviewer.git" .ai-reviewer
+    - cd .ai-reviewer
+    - php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+    - php composer-setup.php --quiet
+    - php composer.phar install --no-dev --prefer-dist --no-progress --no-interaction
+    - php bin/console app:review-commit "$CI_PROJECT_ID" "$CI_COMMIT_SHA"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
   allow_failure: true
