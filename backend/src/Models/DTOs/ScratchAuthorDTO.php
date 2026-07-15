@@ -5,7 +5,7 @@ namespace App\Models\DTOs;
 class ScratchAuthorDTO
 {
     public function __construct(
-        public string $name,
+        public string $fullName,
         public int $foo,
     ) {
     }

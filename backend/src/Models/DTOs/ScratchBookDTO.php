@@ -5,7 +5,7 @@ namespace App\Models\DTOs;
 class ScratchBookDTO
 {
     public function __construct(
-        public string $title,
+        public string $headline,
         public ScratchAuthorDTO $author,
         public bool $bar,
     ) {
