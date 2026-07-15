@@ -2,8 +2,6 @@
 
 namespace App\Entity;
 
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
@@ -21,15 +19,6 @@ class ScratchArticle
     #[ORM\ManyToOne(targetEntity: Bureau::class)]
     #[ORM\JoinColumn(nullable: false)]
     private ?Bureau $bureau = null;
-
-    #[ORM\ManyToMany(targetEntity: ScratchTag::class, inversedBy: 'articles')]
-    #[ORM\JoinTable(name: 'scratch_article_tag')]
-    private Collection $tags;
-
-    public function __construct()
-    {
-        $this->tags = new ArrayCollection();
-    }
 
     public function getId(): ?int
     {
@@ -55,28 +44,6 @@ class ScratchArticle
     public function setBureau(?Bureau $bureau): static
     {
         $this->bureau = $bureau;
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, ScratchTag>
-     */
-    public function getTags(): Collection
-    {
-        return $this->tags;
-    }
-
-    public function addTag(ScratchTag $tag): static
-    {
-        if (!$this->tags->contains($tag)) {
-            $this->tags->add($tag);
-        }
-        return $this;
-    }
-
-    public function removeTag(ScratchTag $tag): static
-    {
-        $this->tags->removeElement($tag);
         return $this;
     }
 }
