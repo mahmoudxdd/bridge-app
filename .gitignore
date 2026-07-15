@@ -161,6 +161,9 @@ dist
 # Gatsby files
 .cache/
 public
+!backend/public/
+!backend/public/index.php
+!backend/public/router.php
 
 # Storybook build outputs
 .out

@@ -22,6 +22,13 @@ when@prod:
                      options:
                          stream: prices_channel
 
+when@dev:
+    framework:
+        messenger:
+            transports:
+                pricer: 'sync://'
+                prices_channel: 'sync://'
+
 # when@test:
 #    framework:
 #        messenger:
