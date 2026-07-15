@@ -16,7 +16,7 @@ class ScratchArticle
     private ?int $id = null;
 
     #[ORM\Column(type: 'string', length: 255)]
-    private ?string $title = null;
+    private ?string $articleTitre = null;
 
     #[ORM\ManyToOne(targetEntity: Bureau::class)]
     #[ORM\JoinColumn(nullable: false)]
@@ -36,14 +36,14 @@ class ScratchArticle
         return $this->id;
     }
 
-    public function getTitle(): ?string
+    public function getArticleTitre(): ?string
     {
-        return $this->title;
+        return $this->articleTitre;
     }
 
-    public function setTitle(?string $title): static
+    public function setArticleTitre(?string $articleTitre): static
     {
-        $this->title = $title;
+        $this->articleTitre = $articleTitre;
         return $this;
     }
 

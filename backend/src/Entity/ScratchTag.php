@@ -16,7 +16,7 @@ class ScratchTag
     private ?int $id = null;
 
     #[ORM\Column(type: 'string', length: 100)]
-    private ?string $name = null;
+    private ?string $tagname = null;
 
     #[ORM\ManyToMany(targetEntity: ScratchArticle::class, mappedBy: 'tags')]
     private Collection $articles;
@@ -31,14 +31,14 @@ class ScratchTag
         return $this->id;
     }
 
-    public function getName(): ?string
+    public function getTagname(): ?string
     {
-        return $this->name;
+        return $this->tagname;
     }
 
-    public function setName(?string $name): static
+    public function setTagname(?string $tagname): static
     {
-        $this->name = $name;
+        $this->tagname = $tagname;
         return $this;
     }
 
