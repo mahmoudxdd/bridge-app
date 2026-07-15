@@ -85,6 +85,10 @@ class MonthlyDeclaration
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $bctValidationMessage = null;
 
+    // Champ commun réservé, sans logique métier pour le moment.
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    private ?string $extraAttribute = null;
+
     public function __construct()
     {
         $this->operations = new ArrayCollection();
@@ -369,6 +373,17 @@ class MonthlyDeclaration
     public function setBctValidationMessage(?string $bctValidationMessage): static
     {
         $this->bctValidationMessage = $bctValidationMessage;
+        return $this;
+    }
+
+    public function getExtraAttribute(): ?string
+    {
+        return $this->extraAttribute;
+    }
+
+    public function setExtraAttribute(?string $extraAttribute): static
+    {
+        $this->extraAttribute = $extraAttribute;
         return $this;
     }
 }

@@ -59,6 +59,10 @@ class Bureau
     #[ORM\Column(type: 'string', length: 20, nullable: true)]
     private ?string $managerPhone = null;
 
+    // Champ commun réservé, sans logique métier pour le moment.
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    private ?string $extraAttribute = null;
+
     #[ORM\Column(type: 'boolean')]
     private bool $isActive = true;
 
@@ -200,6 +204,17 @@ class Bureau
     public function setManagerPhone(?string $managerPhone): static
     {
         $this->managerPhone = $managerPhone;
+        return $this;
+    }
+
+    public function getExtraAttribute(): ?string
+    {
+        return $this->extraAttribute;
+    }
+
+    public function setExtraAttribute(?string $extraAttribute): static
+    {
+        $this->extraAttribute = $extraAttribute;
         return $this;
     }
 
