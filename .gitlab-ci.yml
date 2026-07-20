@@ -255,3 +255,24 @@ ai-commit-review:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
   allow_failure: true
+
+# ===================================
+# AI MERGE REQUEST REVIEW (automatic, on every MR open/update)
+# ===================================
+
+ai-merge-request-review:
+  stage: ai-review
+  image: php:8.3-cli
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git unzip libzip-dev zip > /dev/null
+    - docker-php-ext-install zip > /dev/null
+  script:
+    - git clone --depth 1 "https://oauth2:${GITLAB_TOKEN}@gitlab.com/alaabenterdayet1-group/commit-reviewer.git" .ai-reviewer
+    - cd .ai-reviewer
+    - php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+    - php composer-setup.php --quiet
+    - php composer.phar install --no-dev --prefer-dist --no-progress --no-interaction
+    - php bin/console app:review-merge-request "$CI_PROJECT_ID" "$CI_MERGE_REQUEST_IID"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  allow_failure: true
