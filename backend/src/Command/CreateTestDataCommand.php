@@ -34,10 +34,10 @@ class CreateTestDataCommand extends Command
         try {
             // Créer un bureau de test
             $bureau = $this->createTestBureau();
-            
+
             // Créer un utilisateur de test
             $user = $this->createTestUser($bureau);
-            
+
             // Créer des déclarations mensuelles de test
             $this->createTestMonthlyDeclarations($bureau);
 

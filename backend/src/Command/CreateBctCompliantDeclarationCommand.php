@@ -107,7 +107,7 @@ class CreateBctCompliantDeclarationCommand extends Command
     private function createBctCompliantOperations(Bureau $bureau, MonthlyDeclaration $declaration, int $month, int $year): array
     {
         $operations = [];
-        
+
         // Create exactly 3 operations with different types for comprehensive testing
         $operationConfigs = [
             [
@@ -172,14 +172,14 @@ class CreateBctCompliantDeclarationCommand extends Command
             if ($config['client_required']) {
                 $operation->setClientIdentifierType('1'); // CIN
                 $operation->setClientIdentifierCode(sprintf('%08d', 12345670 + $i));
-                
+
                 // Realistic Tunisian names
                 $clients = [
                     ['last' => 'Ben Salah', 'first' => 'Mohamed'],
                     ['last' => 'Trabelsi', 'first' => 'Fatma'],
                     ['last' => 'Khelifi', 'first' => 'Ahmed']
                 ];
-                
+
                 $client = $clients[$i % count($clients)];
                 $operation->setClientLastName($client['last']);
                 $operation->setClientFirstName($client['first']);

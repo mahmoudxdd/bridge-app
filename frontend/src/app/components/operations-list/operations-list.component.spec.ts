@@ -11,7 +11,7 @@ describe('OperationsListComponent', () => {
       imports: [OperationsListComponent]
     })
     .compileComponents();
-    
+
     fixture = TestBed.createComponent(OperationsListComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

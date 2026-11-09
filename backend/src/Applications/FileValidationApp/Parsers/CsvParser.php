@@ -6,7 +6,7 @@ class CsvParser implements FileParserInterface
 {
     private const BCT_HEADER_FIELDS = [
         'record_type',
-        'bureau_identifier', 
+        'bureau_identifier',
         'declaration_period',
         'cash_balance_counter_value',
         'number_of_entries'
@@ -87,10 +87,10 @@ class CsvParser implements FileParserInterface
                 // Créer un tableau associatif avec les en-têtes
                 if ($headers && count($row) === count($headers)) {
                     $record = array_combine($headers, array_map('trim', $row));
-                    
+
                     // Déterminer le type d'enregistrement
                     $recordType = $record['record_type'] ?? '';
-                    
+
                     if ($recordType === 'E') {
                         // En-tête
                         $data['header'] = $this->normalizeHeaderRecord($record);
@@ -133,7 +133,7 @@ class CsvParser implements FileParserInterface
     private function normalizeHeaderRecord(array $record): array
     {
         $normalized = [];
-        
+
         foreach (self::BCT_HEADER_FIELDS as $field) {
             $normalized[$field] = $record[$field] ?? null;
         }
@@ -164,15 +164,15 @@ class CsvParser implements FileParserInterface
     private function normalizeDetailRecord(array $record): array
     {
         $normalized = [];
-        
+
         foreach (self::BCT_DETAIL_FIELDS as $field) {
             $value = $record[$field] ?? null;
-            
+
             // Convertir les chaînes vides en null
             if ($value === '' || $value === 'NULL' || $value === 'null') {
                 $value = null;
             }
-            
+
             $normalized[$field] = $value;
         }
 
@@ -215,13 +215,13 @@ class CsvParser implements FileParserInterface
     {
         // Supprimer les espaces et caractères non numériques sauf le point
         $amount = preg_replace('/[^\d.]/', '', $amount);
-        
+
         // Convertir en float puis formater
         $floatAmount = (float) $amount;
-        
+
         // Format avec 3 décimales
         $formatted = number_format($floatAmount, 3, '.', '');
-        
+
         // Padding à gauche avec des zéros
         return str_pad($formatted, $totalLength, '0', STR_PAD_LEFT);
     }
@@ -237,7 +237,7 @@ class CsvParser implements FileParserInterface
 
         $rate = preg_replace('/[^\d.]/', '', $rate);
         $floatRate = (float) $rate;
-        
+
         return str_pad(number_format($floatRate, 8, '.', ''), 12, '0', STR_PAD_LEFT);
     }
 

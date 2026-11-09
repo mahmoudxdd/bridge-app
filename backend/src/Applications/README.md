@@ -101,17 +101,17 @@ class ExampleController extends AbstractController
         try {
             $data = json_decode($request->getContent(), true);
             $user = $this->getUser();
-            
+
             // Déléguer à l'application service
             $result = $this->exampleService->processExample($data, $user);
-            
+
             return $this->json($result);
-            
+
         } catch (\Exception $e) {
             $this->logger->error('Erreur dans example', [
                 'error' => $e->getMessage()
             ]);
-            
+
             return $this->json([
                 'success' => false,
                 'message' => $e->getMessage()

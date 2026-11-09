@@ -74,7 +74,7 @@ class UserFixtures extends Fixture implements DependentFixtureInterface
         // Utilisateur pour le bureau 1234
         /** @var Bureau $bureau1234 */
         $bureau1234 = $this->getReference('bureau-1234', Bureau::class);
-        
+
         $user1234 = new User();
         $user1234->setEmail('aeroport@bureauchange.tn')
                  ->setFirstName('Gestionnaire')

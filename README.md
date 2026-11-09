@@ -203,8 +203,8 @@ const operations = await operationService.getOperations({
 ```typescript
 // Créer une déclaration mensuelle
 const declaration = await declarationService.genererDeclaration(
-  bureauId, 
-  mois, 
+  bureauId,
+  mois,
   annee
 );
 ```

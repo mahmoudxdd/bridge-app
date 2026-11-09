@@ -29,7 +29,7 @@ import { AuthService } from '../../services/auth.service';
       justify-content: center;
       background: linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
     }
-    
+
     .access-denied-content {
       text-align: center;
       padding: 2rem;
@@ -38,28 +38,28 @@ import { AuthService } from '../../services/auth.service';
       box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
       max-width: 400px;
     }
-    
+
     .icon {
       font-size: 4rem;
       margin-bottom: 1rem;
     }
-    
+
     h1 {
       color: #1f2937;
       margin-bottom: 1rem;
     }
-    
+
     p {
       color: #6b7280;
       margin-bottom: 2rem;
     }
-    
+
     .actions {
       display: flex;
       gap: 1rem;
       justify-content: center;
     }
-    
+
     .btn-primary, .btn-secondary {
       padding: 0.75rem 1.5rem;
       border: none;
@@ -68,21 +68,21 @@ import { AuthService } from '../../services/auth.service';
       font-weight: 500;
       transition: all 0.2s ease;
     }
-    
+
     .btn-primary {
       background: #3b82f6;
       color: white;
     }
-    
+
     .btn-primary:hover {
       background: #2563eb;
     }
-    
+
     .btn-secondary {
       background: #f3f4f6;
       color: #374151;
     }
-    
+
     .btn-secondary:hover {
       background: #e5e7eb;
     }

@@ -118,7 +118,7 @@ class AuthenticationApplicationService
     public function updateProfile(User $user, array $profileData): array
     {
         $allowedFields = ['email', 'first_name', 'last_name'];
-        
+
         foreach ($allowedFields as $field) {
             if (isset($profileData[$field])) {
                 $setter = 'set' . ucfirst(str_replace('_', '', ucwords($field, '_')));

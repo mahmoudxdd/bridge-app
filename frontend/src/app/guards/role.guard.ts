@@ -8,7 +8,7 @@ import { AuthService } from '../services/auth.service';
   providedIn: 'root'
 })
 export class RoleGuard implements CanActivate {
-  
+
   constructor(
     private authService: AuthService,
     private router: Router
@@ -18,9 +18,9 @@ export class RoleGuard implements CanActivate {
     route: ActivatedRouteSnapshot,
     state: RouterStateSnapshot
   ): Observable<boolean> | Promise<boolean> | boolean {
-    
+
     const requiredRoles = route.data['roles'] as string[];
-    
+
     if (!requiredRoles || requiredRoles.length === 0) {
       return true;
     }
@@ -34,7 +34,7 @@ export class RoleGuard implements CanActivate {
         }
 
         // Vérifier si l'utilisateur a au moins un des rôles requis
-        const hasRequiredRole = requiredRoles.some(role => 
+        const hasRequiredRole = requiredRoles.some(role =>
           user.roles.includes(role)
         );
 

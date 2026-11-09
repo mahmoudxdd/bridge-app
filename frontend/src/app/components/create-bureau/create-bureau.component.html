@@ -12,7 +12,7 @@
   <!-- Formulaire -->
   <div class="form-container">
     <form [formGroup]="bureauForm" (ngSubmit)="onSubmit()" class="bureau-form">
-      
+
       <!-- Messages -->
       <div *ngIf="error" class="message error-message">
         <i class="icon-alert"></i>
@@ -27,7 +27,7 @@
       <!-- Informations principales -->
       <div class="form-section">
         <h3>Informations Principales</h3>
-        
+
         <div class="form-row">
           <div class="form-group">
             <label for="code" class="form-label">
@@ -97,7 +97,7 @@
         >
           Annuler
         </button>
-        
+
         <button
           type="submit"
           class="btn-primary"

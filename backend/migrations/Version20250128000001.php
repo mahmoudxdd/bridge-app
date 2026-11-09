@@ -46,12 +46,12 @@ final class Version20250128000001 extends AbstractMigration
         ) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB');
 
         // Ajout des contraintes de clés étrangères
-        $this->addSql('ALTER TABLE declaration_files 
-            ADD CONSTRAINT FK_declaration_files_bureau_id 
+        $this->addSql('ALTER TABLE declaration_files
+            ADD CONSTRAINT FK_declaration_files_bureau_id
             FOREIGN KEY (bureau_id) REFERENCES bureaux (id) ON DELETE CASCADE');
 
-        $this->addSql('ALTER TABLE declaration_files 
-            ADD CONSTRAINT FK_declaration_files_uploaded_by_id 
+        $this->addSql('ALTER TABLE declaration_files
+            ADD CONSTRAINT FK_declaration_files_uploaded_by_id
             FOREIGN KEY (uploaded_by_id) REFERENCES users (id) ON DELETE CASCADE');
     }
 
@@ -60,7 +60,7 @@ final class Version20250128000001 extends AbstractMigration
         // Suppression des contraintes de clés étrangères
         $this->addSql('ALTER TABLE declaration_files DROP FOREIGN KEY FK_declaration_files_bureau_id');
         $this->addSql('ALTER TABLE declaration_files DROP FOREIGN KEY FK_declaration_files_uploaded_by_id');
-        
+
         // Suppression de la table
         $this->addSql('DROP TABLE declaration_files');
     }

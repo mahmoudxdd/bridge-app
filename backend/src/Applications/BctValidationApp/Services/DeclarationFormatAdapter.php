@@ -29,18 +29,18 @@ class DeclarationFormatAdapter
 
         throw new \InvalidArgumentException('Format de déclaration non reconnu');
     }
-    
+
     /**
      * Vérifie si c'est le format exporté depuis l'application
      */
     private function isExportedDeclarationFormat(array $data): bool
     {
-        return isset($data['declaration_period']) 
-            && isset($data['bureau_code']) 
-            && isset($data['operations']) 
+        return isset($data['declaration_period'])
+            && isset($data['bureau_code'])
+            && isset($data['operations'])
             && is_array($data['operations']);
     }
-    
+
     /**
      * Vérifie si c'est le format BCT standard
      */
@@ -48,7 +48,7 @@ class DeclarationFormatAdapter
     {
         return isset($data['header']) && isset($data['details']);
     }
-    
+
     /**
      * Vérifie si c'est déjà le format de validation
      */
@@ -56,22 +56,22 @@ class DeclarationFormatAdapter
     {
         return isset($data['header']) && isset($data['details']) && is_array($data['details']);
     }
-    
+
     /**
      * Adapte le format exporté vers le format de validation
      */
     private function adaptExportedFormat(array $data): array
     {
         $operations = $data['operations'] ?? [];
-        
+
         if (empty($operations)) {
             throw new \InvalidArgumentException('Aucune opération trouvée dans le fichier');
         }
-        
+
         // Prendre le header de la première opération comme référence
         $firstOperation = $operations[0];
         $header = $firstOperation['header'] ?? [];
-        
+
         // Construire l'en-tête global
         $adaptedHeader = [
             'record_type' => $header['record_type'] ?? 'E',
@@ -82,12 +82,12 @@ class DeclarationFormatAdapter
             'counter_value_dinars' => $this->calculateTotalCounterValue($operations),
             'number_of_entries' => str_pad((string)count($operations), 5, '0', STR_PAD_LEFT)
         ];
-        
+
         // Construire les détails
         $adaptedDetails = [];
         foreach ($operations as $index => $operation) {
             $detail = $operation['detail'] ?? [];
-            
+
             // Adapter chaque détail d'opération
             $adaptedDetails[] = [
                 'record_type' => $detail['record_type'] ?? 'D',
@@ -128,7 +128,7 @@ class DeclarationFormatAdapter
                 'initial_purchase_intermediary_nr' => $detail['initial_purchase_intermediary_nr']
             ];
         }
-        
+
         return [
             'header' => $adaptedHeader,
             'details' => $adaptedDetails,
@@ -140,7 +140,7 @@ class DeclarationFormatAdapter
             ]
         ];
     }
-    
+
     /**
      * Adapte le format BCT standard vers le format de validation
      */
@@ -156,7 +156,7 @@ class DeclarationFormatAdapter
             ]
         ];
     }
-    
+
     /**
      * Calcule la contre-valeur totale en dinars
      */
@@ -184,14 +184,14 @@ class DeclarationFormatAdapter
         // Formater selon le standard BCT (18 caractères avec 3 décimales)
         return sprintf('%015.3f', $total);
     }
-    
+
     /**
      * Valide que les données adaptées sont cohérentes
      */
     public function validateAdaptedData(array $adaptedData): array
     {
         $errors = [];
-        
+
         // Vérifier la structure de base
         if (!isset($adaptedData['header'])) {
             $errors[] = [
@@ -200,7 +200,7 @@ class DeclarationFormatAdapter
                 'code' => 'MISSING_ADAPTED_HEADER'
             ];
         }
-        
+
         if (!isset($adaptedData['details']) || !is_array($adaptedData['details'])) {
             $errors[] = [
                 'field' => 'details',
@@ -208,12 +208,12 @@ class DeclarationFormatAdapter
                 'code' => 'MISSING_ADAPTED_DETAILS'
             ];
         }
-        
+
         // Vérifier la cohérence entre header et details
         if (isset($adaptedData['header']['number_of_entries']) && isset($adaptedData['details'])) {
             $expectedCount = (int)$adaptedData['header']['number_of_entries'];
             $actualCount = count($adaptedData['details']);
-            
+
             if ($expectedCount !== $actualCount) {
                 $errors[] = [
                     'field' => 'header.number_of_entries',
@@ -222,7 +222,7 @@ class DeclarationFormatAdapter
                 ];
             }
         }
-        
+
         return $errors;
     }
 

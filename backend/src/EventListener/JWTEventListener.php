@@ -22,7 +22,7 @@ class JWTEventListener
         $data['message'] = 'Connexion réussie.';
         $data['expiresIn'] = 7200; // 2 heures
         $data['tokenType'] = 'Bearer';
-        
+
         if ($user) {
             $data['user'] = [
                 'id' => $user->getId(),

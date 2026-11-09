@@ -138,7 +138,7 @@ class ValidationConfigService
     public function configureForFileAcceptance(): void
     {
         $this->enablePermissiveMode();
-        
+
         // Configuration spécifique pour l'acceptation de fichiers
         $this->allowNullOptionalFields = true;
         $this->requireIntermediaryForA1A2 = false;
@@ -151,7 +151,7 @@ class ValidationConfigService
     public function configureForBctSubmission(): void
     {
         $this->enableStrictMode();
-        
+
         // Configuration stricte pour soumission BCT
         $this->allowNullOptionalFields = false;
         $this->requireIntermediaryForA1A2 = true;

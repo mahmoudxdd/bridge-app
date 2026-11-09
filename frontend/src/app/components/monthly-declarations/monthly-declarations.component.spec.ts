@@ -11,7 +11,7 @@ describe('MonthlyDeclarationsComponent', () => {
       imports: [MonthlyDeclarationsComponent]
     })
     .compileComponents();
-    
+
     fixture = TestBed.createComponent(MonthlyDeclarationsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

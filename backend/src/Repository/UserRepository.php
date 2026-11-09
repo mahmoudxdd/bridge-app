@@ -94,7 +94,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     public function findRecentlyCreated(int $days = 30): array
     {
         $date = new \DateTimeImmutable("-{$days} days");
-        
+
         return $this->createQueryBuilder('u')
             ->where('u.createdAt >= :date')
             ->setParameter('date', $date)

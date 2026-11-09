@@ -288,7 +288,7 @@ class Bureau
             $address .= ', ' . $this->postalCode;
         }
         $address .= ' ' . $this->city;
-        
+
         return $address;
     }
 
@@ -297,7 +297,7 @@ class Bureau
         if (!$this->licenseExpiryDate) {
             return false;
         }
-        
+
         return $this->licenseExpiryDate < new \DateTimeImmutable();
     }
 

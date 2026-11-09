@@ -14,7 +14,7 @@ class PdfParser implements FileParserInterface
             // Pour cette implémentation de base, nous allons extraire le texte du PDF
             // et essayer de parser les données structurées
             $text = $this->extractTextFromPdf($filePath);
-            
+
             if (!$text) {
                 return null;
             }
@@ -80,19 +80,19 @@ class PdfParser implements FileParserInterface
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'pdf_text_');
         $command = sprintf('pdftotext "%s" "%s" 2>/dev/null', escapeshellarg($filePath), escapeshellarg($tempFile));
-        
+
         exec($command, $output, $returnVar);
-        
+
         if ($returnVar === 0 && file_exists($tempFile)) {
             $text = file_get_contents($tempFile);
             unlink($tempFile);
             return $text ?: null;
         }
-        
+
         if (file_exists($tempFile)) {
             unlink($tempFile);
         }
-        
+
         return null;
     }
 
@@ -117,7 +117,7 @@ class PdfParser implements FileParserInterface
     {
         // Cette méthode est très basique et ne fonctionnera que pour des PDFs très simples
         $content = file_get_contents($filePath);
-        
+
         if (!$content) {
             return null;
         }
@@ -208,7 +208,7 @@ class PdfParser implements FileParserInterface
         if (strpos($line, '|') !== false || strpos($line, ';') !== false) {
             $separator = strpos($line, '|') !== false ? '|' : ';';
             $values = array_map('trim', explode($separator, $line));
-            
+
             if (count($values) >= 5) {
                 $data = [
                     'record_type' => $values[0] ?? 'E',
@@ -234,7 +234,7 @@ class PdfParser implements FileParserInterface
         if (strpos($line, '|') !== false || strpos($line, ';') !== false) {
             $separator = strpos($line, '|') !== false ? '|' : ';';
             $values = array_map('trim', explode($separator, $line));
-            
+
             if (count($values) >= 10) {
                 $data = [
                     'record_type' => $values[0] ?? 'D',

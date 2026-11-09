@@ -77,10 +77,10 @@ class PdfGenerationTest extends TestCase
         // Assertions
         $this->assertNotEmpty($pdfContent);
         $this->assertIsString($pdfContent);
-        
+
         // Check that PDF content starts with PDF header
         $this->assertStringStartsWith('%PDF', $pdfContent);
-        
+
         // The PDF should be substantial in size (more than 1KB for a real PDF)
         $this->assertGreaterThan(1024, strlen($pdfContent));
     }
@@ -109,10 +109,10 @@ class PdfGenerationTest extends TestCase
         // Assertions
         $this->assertNotEmpty($pdfContent);
         $this->assertIsString($pdfContent);
-        
+
         // Check that PDF content starts with PDF header
         $this->assertStringStartsWith('%PDF', $pdfContent);
-        
+
         // Even with no operations, should still generate a valid PDF
         $this->assertGreaterThan(1024, strlen($pdfContent));
     }
@@ -166,7 +166,7 @@ class PdfGenerationTest extends TestCase
         // Assertions
         $this->assertNotEmpty($pdfContent);
         $this->assertStringStartsWith('%PDF', $pdfContent);
-        
+
         // Expected totals: 1 Achat (3000 TND) + 1 Vente (1700 TND) = 4700 TND total
         // We can't easily parse the PDF content, but we can verify it was generated successfully
         $this->assertGreaterThan(1024, strlen($pdfContent));

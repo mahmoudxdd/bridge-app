@@ -23,13 +23,13 @@ class PriceAction
         bool $reverseCompute = false,
     ) {
         $updatedPrices = [];
-        
+
         // Exemple de devises de base pour les tests
         $baseCurrenciesIso = ['EUR', 'GBP', 'JPY', 'CAD'];
-        
+
         try {
             $data = $this->httpClient->getRates($quoteCurrency, implode(',', $baseCurrenciesIso));
-            
+
             foreach ($data['data'] as $baseCurrencyIso => $rateData) {
                 if ($reverseCompute) {
                     $rateData['value'] = ConversionRateFormulas::computeReverseRate(
@@ -37,7 +37,7 @@ class PriceAction
                         1
                     );
                 }
-                
+
                 // Ajouter le prix aux données mises à jour
                 $updatedPrices[] = new PriceDTO(
                     $baseCurrencyIso,
@@ -46,7 +46,7 @@ class PriceAction
                     new \DateTimeImmutable()
                 );
             }
-            
+
             if (!empty($updatedPrices)) {
                 $this->redisPriceService->publishPricesUpdate($updatedPrices);
                 $this->bus->dispatch(new PriceUpdateMessage($updatedPrices));

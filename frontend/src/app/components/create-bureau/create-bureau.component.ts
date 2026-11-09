@@ -53,8 +53,8 @@ export class CreateBureauComponent implements OnInit {
 
   ngOnInit(): void {}
 
-  get f() { 
-    return this.bureauForm.controls; 
+  get f() {
+    return this.bureauForm.controls;
   }
 
   onSubmit(): void {
@@ -67,7 +67,7 @@ export class CreateBureauComponent implements OnInit {
     }
 
     this.loading = true;
-    
+
     const bureauData: CreateBureauRequest = {
       ...this.bureauForm.value,
       code: this.bureauForm.value.code.toUpperCase()
@@ -86,7 +86,7 @@ export class CreateBureauComponent implements OnInit {
           this.success = 'Bureau créé avec succès !';
           this.bureauForm.reset();
           this.submitted = false;
-          
+
           // Rediriger après 2 secondes
           setTimeout(() => {
             this.router.navigate(['/dashboard']);
@@ -114,7 +114,7 @@ export class CreateBureauComponent implements OnInit {
 
   getFieldError(fieldName: string): string {
     const field = this.bureauForm.get(fieldName);
-    
+
     if (field?.errors) {
       if (field.errors['required']) {
         return `${this.getFieldLabel(fieldName)} est obligatoire`;
@@ -131,7 +131,7 @@ export class CreateBureauComponent implements OnInit {
         return 'Format d\'email invalide';
       }
     }
-    
+
     return '';
   }
 

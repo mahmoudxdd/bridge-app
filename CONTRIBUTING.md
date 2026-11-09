@@ -116,11 +116,11 @@ class OperationController extends AbstractController
     display: flex;
     justify-content: space-between;
   }
-  
+
   &__content {
     padding: 1rem;
   }
-  
+
   &--highlighted {
     border: 2px solid var(--primary-color);
   }

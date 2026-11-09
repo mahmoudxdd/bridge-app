@@ -197,17 +197,17 @@ class PublicBctApplicationService
     {
         $stats = [];
         $currentDate = new \DateTime();
-        
+
         for ($i = 11; $i >= 0; $i--) {
             $date = clone $currentDate;
             $date->modify("-{$i} months");
-            
+
             $year = (int)$date->format('Y');
             $month = (int)$date->format('m');
-            
+
             $declarationsCount = $this->monthlyDeclarationRepository->countByMonth($year, $month);
             $operationsCount = $this->operationRepository->countByMonth($year, $month);
-            
+
             $stats[] = [
                 'period' => $date->format('Y-m'),
                 'year' => $year,
@@ -243,7 +243,7 @@ class PublicBctApplicationService
     {
         $bureaux = $this->bureauRepository->findAll();
         $codes = [];
-        
+
         foreach ($bureaux as $bureau) {
             $codes[$bureau->getCode()] = $bureau->getName();
         }

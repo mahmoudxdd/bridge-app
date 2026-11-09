@@ -47,7 +47,7 @@ class OperationApplicationService
 
         // Validation des données de l'opération
         $requiredOperationFields = [
-            'operation_type', 'currency_code', 'currency_amount', 
+            'operation_type', 'currency_code', 'currency_amount',
             'exchange_rate', 'dinar_counter_value', 'operation_date'
         ];
 

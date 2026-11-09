@@ -21,11 +21,11 @@ final class Version20250829_BCT2025_Schema_Update extends AbstractMigration
     {
         // Modifier la longueur du champ operation_nature_code_av (2 caractères au lieu de 4)
         $this->addSql('ALTER TABLE operations MODIFY operation_nature_code_av VARCHAR(2)');
-        
+
         // Ajouter les nouveaux champs pour BCT 2025
         $this->addSql('ALTER TABLE operations ADD COLUMN emission_voucher_number VARCHAR(20) NULL');
         $this->addSql('ALTER TABLE operations ADD COLUMN transaction_reference VARCHAR(20) NULL');
-        
+
         // Mettre à jour les commentaires des colonnes pour clarifier leur usage
         $this->addSql('ALTER TABLE operations MODIFY operation_type VARCHAR(2) COMMENT "A0/A1/A2/V0/V1/V2/V3 selon BCT 2025"');
         $this->addSql('ALTER TABLE operations MODIFY currency_code VARCHAR(3) COMMENT "Code ISO numérique (978=EUR, 840=USD, etc.)"');
@@ -40,7 +40,7 @@ final class Version20250829_BCT2025_Schema_Update extends AbstractMigration
         $this->addSql('ALTER TABLE operations MODIFY operation_nature_code_av VARCHAR(4)');
         $this->addSql('ALTER TABLE operations DROP COLUMN emission_voucher_number');
         $this->addSql('ALTER TABLE operations DROP COLUMN transaction_reference');
-        
+
         // Supprimer les commentaires
         $this->addSql('ALTER TABLE operations MODIFY operation_type VARCHAR(2) COMMENT ""');
         $this->addSql('ALTER TABLE operations MODIFY currency_code VARCHAR(3) COMMENT ""');

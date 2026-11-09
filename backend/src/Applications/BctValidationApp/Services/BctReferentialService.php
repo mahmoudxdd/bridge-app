@@ -248,7 +248,7 @@ class BctReferentialService
     {
         // En réalité, ceci ferait une requête HTTP à l'API BCT
         // Pour la simulation, on retourne des données fictives
-        
+
         if ($this->isValidOfficeId($officeId)) {
             return [
                 'exists' => true,

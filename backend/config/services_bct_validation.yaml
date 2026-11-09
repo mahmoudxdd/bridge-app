@@ -2,7 +2,7 @@ services:
     # Service d'adaptation des formats de déclaration
     App\Applications\BctValidationApp\Services\DeclarationFormatAdapter:
         public: true
-        
+
     # Contrôleur de validation BCT avec l'adaptateur
     App\Controller\BctValidationController:
         arguments:

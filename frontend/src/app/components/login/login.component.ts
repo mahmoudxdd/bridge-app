@@ -43,8 +43,8 @@ export class LoginComponent implements OnInit {
   }
 
   // Getter pour accéder facilement aux champs du formulaire
-  get f() { 
-    return this.loginForm.controls; 
+  get f() {
+    return this.loginForm.controls;
   }
 
   onSubmit(): void {
@@ -97,7 +97,7 @@ export class LoginComponent implements OnInit {
 
   getFieldError(fieldName: string): string {
     const field = this.loginForm.get(fieldName);
-    
+
     if (field?.errors) {
       if (field.errors['required']) {
         return `${this.getFieldLabel(fieldName)} est obligatoire`;
@@ -107,7 +107,7 @@ export class LoginComponent implements OnInit {
         return `${this.getFieldLabel(fieldName)} doit contenir au moins ${requiredLength} caractères`;
       }
     }
-    
+
     return '';
   }
 

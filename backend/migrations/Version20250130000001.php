@@ -47,12 +47,12 @@ final class Version20250130000001 extends AbstractMigration
         ) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB');
 
         // Add foreign key constraint for monthly_declarations
-        $this->addSql('ALTER TABLE monthly_declarations 
-            ADD CONSTRAINT FK_monthly_declarations_bureau_id 
+        $this->addSql('ALTER TABLE monthly_declarations
+            ADD CONSTRAINT FK_monthly_declarations_bureau_id
             FOREIGN KEY (bureau_id) REFERENCES bureaux (id) ON DELETE CASCADE');
 
         // Add new columns to operations table for BCT 2025 hierarchical structure
-        $this->addSql('ALTER TABLE operations 
+        $this->addSql('ALTER TABLE operations
             ADD monthly_declaration_id INT DEFAULT NULL,
             ADD header_record_type VARCHAR(1) DEFAULT NULL,
             ADD header_office_id VARCHAR(4) DEFAULT NULL,
@@ -68,12 +68,12 @@ final class Version20250130000001 extends AbstractMigration
         $this->addSql('CREATE INDEX IDX_operations_header_office_id ON operations (header_office_id)');
 
         // Add foreign key constraint for operations -> monthly_declarations
-        $this->addSql('ALTER TABLE operations 
-            ADD CONSTRAINT FK_operations_monthly_declaration_id 
+        $this->addSql('ALTER TABLE operations
+            ADD CONSTRAINT FK_operations_monthly_declaration_id
             FOREIGN KEY (monthly_declaration_id) REFERENCES monthly_declarations (id) ON DELETE SET NULL');
 
         // Update existing nullable constraints for client fields (based on our validation fix)
-        $this->addSql('ALTER TABLE operations 
+        $this->addSql('ALTER TABLE operations
             MODIFY client_identifier_type VARCHAR(1) DEFAULT NULL,
             MODIFY client_identifier_code VARCHAR(20) DEFAULT NULL,
             MODIFY client_last_name VARCHAR(100) DEFAULT NULL,
@@ -93,7 +93,7 @@ final class Version20250130000001 extends AbstractMigration
         $this->addSql('DROP INDEX IDX_operations_header_office_id ON operations');
 
         // Remove new columns from operations table
-        $this->addSql('ALTER TABLE operations 
+        $this->addSql('ALTER TABLE operations
             DROP monthly_declaration_id,
             DROP header_record_type,
             DROP header_office_id,
@@ -104,7 +104,7 @@ final class Version20250130000001 extends AbstractMigration
             DROP account_deposit_voucher');
 
         // Restore original constraints for client fields
-        $this->addSql('ALTER TABLE operations 
+        $this->addSql('ALTER TABLE operations
             MODIFY client_identifier_type VARCHAR(1) NOT NULL,
             MODIFY client_identifier_code VARCHAR(20) NOT NULL,
             MODIFY client_last_name VARCHAR(100) NOT NULL,

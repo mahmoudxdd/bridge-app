@@ -11,7 +11,7 @@ describe('OperationsPopupComponent', () => {
       imports: [OperationsPopupComponent]
     })
     .compileComponents();
-    
+
     fixture = TestBed.createComponent(OperationsPopupComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

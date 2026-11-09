@@ -70,7 +70,7 @@ class BCT2025ValidationTest extends WebTestCase
 
         $response = $this->client->getResponse();
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
-        
+
         $responseData = json_decode($response->getContent(), true);
         $this->assertTrue($responseData['is_valid']);
         $this->assertEmpty($responseData['errors']);
@@ -129,7 +129,7 @@ class BCT2025ValidationTest extends WebTestCase
 
         $response = $this->client->getResponse();
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
-        
+
         $responseData = json_decode($response->getContent(), true);
         $this->assertTrue($responseData['is_valid']);
         $this->assertEmpty($responseData['errors']);
@@ -179,7 +179,7 @@ class BCT2025ValidationTest extends WebTestCase
 
         $response = $this->client->getResponse();
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
-        
+
         $responseData = json_decode($response->getContent(), true);
         $this->assertTrue($responseData['is_valid']);
         $this->assertEmpty($responseData['errors']);
@@ -229,7 +229,7 @@ class BCT2025ValidationTest extends WebTestCase
 
         $response = $this->client->getResponse();
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
-        
+
         $responseData = json_decode($response->getContent(), true);
         $this->assertTrue($responseData['is_valid']);
         $this->assertEmpty($responseData['errors']);
@@ -288,7 +288,7 @@ class BCT2025ValidationTest extends WebTestCase
 
         $response = $this->client->getResponse();
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
-        
+
         // Vérifier que le contenu contient les éléments du nouveau format
         $content = $response->getContent();
         $this->assertStringContainsString('BUREAU DE CHANGE INTERNATIONAL', $content);
@@ -336,11 +336,11 @@ class BCT2025ValidationTest extends WebTestCase
 
         $response = $this->client->getResponse();
         $this->assertEquals(Response::HTTP_UNPROCESSABLE_ENTITY, $response->getStatusCode());
-        
+
         $responseData = json_decode($response->getContent(), true);
         $this->assertFalse($responseData['is_valid']);
         $this->assertNotEmpty($responseData['errors']);
-        
+
         // Vérifier que les erreurs spécifiques sont détectées
         $errorMessages = array_column($responseData['errors'], 'message');
         $this->assertContains('Format de période invalide', $errorMessages);

@@ -60,7 +60,7 @@ class JsonParser implements FileParserInterface
             $firstExample = reset($data['declaration_examples_by_type']);
             if ($firstExample) {
                 $normalized['header'] = $firstExample['header'] ?? null;
-                
+
                 // Gérer les détails (peut être 'detail' ou 'details')
                 if (isset($firstExample['detail'])) {
                     $normalized['details'] = [$firstExample['detail']];
@@ -107,7 +107,7 @@ class JsonParser implements FileParserInterface
         }
 
         // Doit avoir au moins un en-tête ou des détails
-        return isset($data['header']) || isset($data['details']) || 
+        return isset($data['header']) || isset($data['details']) ||
                isset($data['declaration_examples_by_type']) ||
                $this->hasValidRecordTypes($data);
     }

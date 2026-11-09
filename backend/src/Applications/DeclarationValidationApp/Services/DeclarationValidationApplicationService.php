@@ -78,7 +78,7 @@ class DeclarationValidationApplicationService
             // Lire le contenu du fichier
             $content = file_get_contents($uploadedFile->getPathname());
             $data = json_decode($content, true);
-            
+
             if (json_last_error() !== JSON_ERROR_NONE) {
                 return [
                     'is_valid' => false,

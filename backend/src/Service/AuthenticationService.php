@@ -146,7 +146,7 @@ class AuthenticationService
     {
         $hashedPassword = $this->passwordHasher->hashPassword($user, $newPassword);
         $user->setPassword($hashedPassword);
-        
+
         $this->entityManager->flush();
     }
 

@@ -24,7 +24,7 @@ if ($result === FALSE) {
 } else {
     echo "Réponse du serveur:\n";
     echo $result . "\n";
-    
+
     // Afficher les headers de réponse
     echo "\nHeaders de réponse:\n";
     print_r($http_response_header);

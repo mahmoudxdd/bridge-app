@@ -51,7 +51,7 @@ class BureauRepository extends ServiceEntityRepository
     public function findExpiredLicenses(): array
     {
         $now = new \DateTimeImmutable();
-        
+
         return $this->createQueryBuilder('b')
             ->where('b.licenseExpiryDate < :now')
             ->andWhere('b.isActive = :active')
@@ -66,7 +66,7 @@ class BureauRepository extends ServiceEntityRepository
     {
         $now = new \DateTimeImmutable();
         $futureDate = $now->modify("+{$days} days");
-        
+
         return $this->createQueryBuilder('b')
             ->where('b.licenseExpiryDate BETWEEN :now AND :futureDate')
             ->andWhere('b.isActive = :active')
@@ -91,7 +91,7 @@ class BureauRepository extends ServiceEntityRepository
     public function findRecentlyCreated(int $days = 30): array
     {
         $date = new \DateTimeImmutable("-{$days} days");
-        
+
         return $this->createQueryBuilder('b')
             ->where('b.createdAt >= :date')
             ->orderBy('b.createdAt', 'DESC')

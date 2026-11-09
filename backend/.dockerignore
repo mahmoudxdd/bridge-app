@@ -1,0 +1,8 @@
+.env*
+.git
+.gitignore
+.php-cs-fixer.cache
+.phpunit.result.cache
+config/jwt/*.pem
+var/*
+vendor

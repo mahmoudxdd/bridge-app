@@ -30,7 +30,7 @@ frontend/src/assets/1.png
 
 ### **2. 🖥️ Header Principal**
 - **Position** : Dans le header principal, à côté du bouton menu
-- **Taille** : 50x50px  
+- **Taille** : 50x50px
 - **Fichier** : `assets/1.png`
 - **Style** : Version réduite du logo complet
 
@@ -74,7 +74,7 @@ frontend/src/assets/1.png
   border-radius: 12px;
   overflow: hidden;
   margin-bottom: 10px;
-  
+
   .bridge-logo {
     width: 100%;
     height: 100%;
@@ -89,7 +89,7 @@ frontend/src/assets/1.png
   height: 50px;
   border-radius: 10px;
   overflow: hidden;
-  
+
   .header-bridge-logo {
     width: 100%;
     height: 100%;
