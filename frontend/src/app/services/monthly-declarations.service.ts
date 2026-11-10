@@ -245,7 +245,7 @@ export interface StatisticsResponse {
   providedIn: 'root'
 })
 export class MonthlyDeclarationsService {
-  private readonly baseUrl = 'http://localhost:8000/api';
+  private readonly baseUrl = 'http://192.168.56.10:8000/api';
   private _isLoading = false;
   private _error: string | null = null;
 

@@ -188,7 +188,7 @@ export class ApiDeclarationsComponent implements OnInit {
 
     const headers = { 'Authorization': `Bearer ${token}` };
 
-    this.http.get<MyDeclarationsResponse>('http://localhost:8000/api/monthly-declarations/my-declarations', { headers }).subscribe({
+    this.http.get<MyDeclarationsResponse>('http://192.168.56.10:8000/api/monthly-declarations/my-declarations', { headers }).subscribe({
       next: (response) => {
         if (response.success) {
           this.monthlyDeclarations = response.data;
@@ -247,7 +247,7 @@ export class ApiDeclarationsComponent implements OnInit {
 
     const headers = { 'Authorization': `Bearer ${token}` };
 
-    this.http.get<DeclarationOperationsResponse>(`http://localhost:8000/api/monthly-declarations/my-declarations/${declarationId}/operations`, { headers }).subscribe({
+    this.http.get<DeclarationOperationsResponse>(`http://192.168.56.10:8000/api/monthly-declarations/my-declarations/${declarationId}/operations`, { headers }).subscribe({
       next: (response) => {
         if (response.success) {
           this.declarationOperations = response.data.operations;
@@ -661,7 +661,7 @@ export class ApiDeclarationsComponent implements OnInit {
       bct_validation_message: status === 'VALIDE' ? 'Déclaration acceptée par la BCT' : 'Déclaration rejetée par la BCT'
     };
 
-    this.http.put(`http://localhost:8000/api/monthly-declarations/${declarationId}/status`, updateData, { headers })
+    this.http.put(`http://192.168.56.10:8000/api/monthly-declarations/${declarationId}/status`, updateData, { headers })
       .subscribe({
         next: (response) => {
           console.log('Declaration status updated:', response);
@@ -710,7 +710,7 @@ export class ApiDeclarationsComponent implements OnInit {
 
     const headers = { 'Authorization': `Bearer ${token}` };
 
-    return this.http.get<any>(`http://localhost:8000/api/monthly-declarations/${declarationId}/can-submit`, { headers })
+    return this.http.get<any>(`http://192.168.56.10:8000/api/monthly-declarations/${declarationId}/can-submit`, { headers })
       .toPromise()
       .then(response => {
         if (response && response.success) {
@@ -749,7 +749,7 @@ export class ApiDeclarationsComponent implements OnInit {
       const bctData = this.formatDeclarationForBCT(this.selectedDeclaration!, this.declarationOperations);
 
     // Call BCT validation API (same as file validation test)
-    this.http.post<any>('http://localhost:8000/api/bct/test-simple', bctData)
+    this.http.post<any>('http://192.168.56.10:8000/api/bct/test-simple', bctData)
       .pipe(
         catchError(error => {
           console.error('BCT validation error:', error);
@@ -949,7 +949,7 @@ export class ApiDeclarationsComponent implements OnInit {
     const headers = { 'Authorization': `Bearer ${token}` };
 
     // Call the PDF generation endpoint
-    this.http.get(`http://localhost:8000/api/monthly-declarations/${this.selectedDeclaration.id}/pdf`,
+    this.http.get(`http://192.168.56.10:8000/api/monthly-declarations/${this.selectedDeclaration.id}/pdf`,
       {
         headers,
         responseType: 'blob',

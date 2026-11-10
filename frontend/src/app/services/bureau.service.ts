@@ -57,7 +57,7 @@ export interface ApiResponse<T> {
   providedIn: 'root'
 })
 export class BureauService {
-  private readonly API_URL = 'http://127.0.0.1:8000/api/auth';
+  private readonly API_URL = 'http://192.168.56.10:8000/api/auth';
 
   constructor(
     private http: HttpClient,

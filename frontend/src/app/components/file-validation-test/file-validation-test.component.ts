@@ -44,7 +44,7 @@ export class FileValidationTestComponent {
   validationResult: ValidationResult | null = null;
   errorMessage = '';
 
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = 'http://192.168.56.10:8000/api';
 
   constructor(
     private http: HttpClient,

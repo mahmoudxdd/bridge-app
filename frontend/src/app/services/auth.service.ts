@@ -37,7 +37,7 @@ export interface AuthResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly API_URL = 'http://127.0.0.1:8000/api/auth';
+  private readonly API_URL = 'http://192.168.56.10:8000/api/auth';
   private readonly TOKEN_KEY = 'bridge_auth_token';
   private readonly USER_KEY = 'bridge_user_data';
   private readonly REMEMBER_ME_KEY = 'bridge_remember_me';
