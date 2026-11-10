@@ -73,7 +73,7 @@ pipeline {
                         withEnv(["SCANNER_HOME=${scannerHome}"]) {
                             sh '''
                                 "$SCANNER_HOME/bin/sonar-scanner" \
-                                  -Dsonar.projectKey=bridge-app \
+                                  -Dsonar.projectKey=Bridge-App \
                                   -Dsonar.projectName=BridgeApp \
                                   -Dsonar.sources=frontend/src,backend/src \
                                   -Dsonar.sourceEncoding=UTF-8 \
