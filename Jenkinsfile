@@ -154,6 +154,30 @@ pipeline {
             }
         }
 
+stage('Security - OWASP ZAP DAST') {
+    steps {
+        sh '''
+            set -eu
+
+            echo "Starting OWASP ZAP scan..."
+
+            mkdir -p zap-reports
+
+            docker run --rm \
+              --network host \
+              -v "$(pwd)/zap-reports:/zap/wrk:rw" \
+              ghcr.io/zaproxy/zaproxy:stable \
+              zap-baseline.py \
+              -t http://192.168.56.10:8000 \
+              -r zap-report.html \
+              -I
+
+            echo "OWASP ZAP scan completed."
+        '''
+    }
+}
+
+
 
 
         stage('Push Docker Images') {
