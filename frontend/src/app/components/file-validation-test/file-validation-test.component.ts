@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 interface ValidationError {
   field?: string;
@@ -44,7 +45,7 @@ export class FileValidationTestComponent {
   validationResult: ValidationResult | null = null;
   errorMessage = '';
 
-  private apiUrl = 'http://192.168.56.10:8000/api';
+  private readonly apiUrl = environment.apiUrl;
 
   constructor(
     private http: HttpClient,

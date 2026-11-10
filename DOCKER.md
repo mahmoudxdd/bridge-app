@@ -13,6 +13,7 @@ Depuis la racine du dépôt :
 
 ```bash
 cp .env.docker.example .env
+cp frontend/.env.example frontend/.env
 ```
 
 Modifiez les mots de passe dans `.env` et remplacez `APP_SECRET` par une valeur aléatoire. Par exemple :
@@ -20,6 +21,8 @@ Modifiez les mots de passe dans `.env` et remplacez `APP_SECRET` par une valeur 
 ```bash
 openssl rand -hex 32
 ```
+
+Dans `frontend/.env`, définissez `API_URL` sur l'URL de l'API Symfony accessible depuis le navigateur. Sur cette machine, l'interface VirtualBox est `192.168.56.1`, donc l'URL est `http://192.168.56.1:8000/api`. Compose transmet cette variable au conteneur frontend, qui génère sa configuration au démarrage. Pour le lancement hors Docker, `npm start` et `npm run build` génèrent la même configuration à partir de `frontend/.env`.
 
 Les mots de passe de base de données doivent rester composés de lettres, chiffres et `_` pour qu'ils soient utilisables tels quels dans l'URL Doctrine.
 
@@ -31,8 +34,9 @@ docker compose up --build
 
 Accès :
 
-- Frontend : <http://localhost:4201>
-- API Symfony : <http://localhost:8000>
+- Frontend : <http://192.168.56.1:4201>
+- API Symfony : <http://192.168.56.1:8000/api>
+- Connexion : `POST http://192.168.56.1:8000/api/auth/login`
 - Redis : disponible uniquement dans le réseau Docker
 - MariaDB depuis un client sur l'hôte : `127.0.0.1:3307`
 
@@ -75,3 +79,5 @@ Le compte de démonstration défini dans le script est `demo_user` / `password12
 docker compose up --build -d
 docker compose logs -f backend frontend
 ```
+
+Les ports du frontend et de l'API sont publiés sur l'interface VirtualBox `192.168.56.1`, afin qu'une machine virtuelle sur ce réseau (par exemple `192.168.56.10`) puisse y accéder. Cette configuration de développement ne doit pas être exposée à un réseau non fiable.

@@ -37,12 +37,19 @@ cd bridge-app
 npm install
 ```
 
-3. Lancer l'application en mode développement
+3. Configurer l'URL de l'API
 ```bash
-ng serve
+cp .env.example .env
 ```
 
-4. Ouvrir le navigateur à l'adresse `http://localhost:4200/`
+Modifiez `API_URL` dans `.env` si votre API n'est pas accessible sur `http://localhost:8000/api`.
+La configuration est générée au démarrage et au build, puis chargée avant l'application Angular.
+Pour Docker Compose, cette même variable est lue depuis `frontend/.env`.
+
+4. Lancer l'application en mode développement et ouvrir `http://localhost:4200/`
+```bash
+npm start
+```
 
 ## 📊 Structure des Données
 

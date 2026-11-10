@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { DeclarationMensuelle, Operation } from '../../models/operation.model';
 import { OperationsPopupComponent } from '../operations-popup/operations-popup.component';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-monthly-declarations',
@@ -64,7 +65,7 @@ export class MonthlyDeclarationsComponent implements OnInit {
   ];
 
   // Configuration API - UNIQUEMENT API, AUCUNE DONNÉE FICTIVE
-  private apiUrl = 'http://192.168.56.10:8000/api';
+  private readonly apiUrl = environment.apiUrl;
   private bureauId = 15;
 
   constructor(private http: HttpClient) {

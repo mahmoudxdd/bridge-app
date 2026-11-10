@@ -51,7 +51,7 @@ services:
       API_KEY: ${API_KEY:-}
       PRICE_UPDATE_CHANNEL: ${PRICE_UPDATE_CHANNEL:-prices}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "192.168.56.1:8000:8000"
     volumes:
       - bridge_jwt_keys:/app/config/jwt
       - bridge_uploads:/app/var/uploads
@@ -65,9 +65,11 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    env_file:
+      - ./frontend/.env
     restart: unless-stopped
     ports:
-      - "127.0.0.1:4201:4201"
+      - "192.168.56.1:4201:4201"
     depends_on:
       - backend
 

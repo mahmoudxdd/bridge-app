@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 export interface MonthlyDeclaration {
   year: number;
@@ -245,7 +246,7 @@ export interface StatisticsResponse {
   providedIn: 'root'
 })
 export class MonthlyDeclarationsService {
-  private readonly baseUrl = 'http://192.168.56.10:8000/api';
+  private readonly baseUrl = environment.apiUrl;
   private _isLoading = false;
   private _error: string | null = null;
 

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 export interface Bureau {
   id: number;
@@ -57,7 +58,7 @@ export interface ApiResponse<T> {
   providedIn: 'root'
 })
 export class BureauService {
-  private readonly API_URL = 'http://192.168.56.10:8000/api/auth';
+  private readonly API_URL = `${environment.apiUrl}/auth`;
 
   constructor(
     private http: HttpClient,
