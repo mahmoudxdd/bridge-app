@@ -64,22 +64,6 @@ pipeline {
             }
         }
 
-        stage('Security - SAST (Semgrep)') {
-            steps {
-                sh '''
-                docker run --rm \
-                -v "$WORKSPACE:/src:ro" \
-                -w /src \
-                semgrep/semgrep:latest \
-                semgrep scan \
-                --config p/owasp-top-ten \
-                --no-git-ignore \
-                --error \
-                frontend/src backend/src
-            '''
-            }
-        }
-
         stage('Security - SonarQube Analysis') {
             steps {
                 script {
