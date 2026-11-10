@@ -22,7 +22,9 @@ Modifiez les mots de passe dans `.env` et remplacez `APP_SECRET` par une valeur 
 openssl rand -hex 32
 ```
 
-Dans `frontend/.env`, définissez `API_URL` sur l'URL de l'API Symfony accessible depuis le navigateur. Sur cette machine, l'interface VirtualBox est `192.168.56.1`, donc l'URL est `http://192.168.56.1:8000/api`. Compose transmet cette variable au conteneur frontend, qui génère sa configuration au démarrage. Pour le lancement hors Docker, `npm start` et `npm run build` génèrent la même configuration à partir de `frontend/.env`.
+Dans `frontend/.env`, utilisez `API_URL=/api`. Le navigateur appelle ainsi la même origine que celle qui a servi l'application; configurez le reverse proxy pour router `/api` vers Symfony. Compose transmet une cible de proxy interne au serveur Angular de développement afin que les appels API fonctionnent aussi sur le port frontend.
+
+Pour Kubernetes derrière Nginx/Ingress, définissez `API_URL=/api` dans l'environnement du conteneur frontend et routez `/api` vers Symfony. Aucun domaine public ni adresse IP du backend n'est nécessaire dans Angular.
 
 Les mots de passe de base de données doivent rester composés de lettres, chiffres et `_` pour qu'ils soient utilisables tels quels dans l'URL Doctrine.
 
@@ -34,9 +36,9 @@ docker compose up --build
 
 Accès :
 
-- Frontend : <http://192.168.56.1:4201>
-- API Symfony : <http://192.168.56.1:8000/api>
-- Connexion : `POST http://192.168.56.1:8000/api/auth/login`
+- Frontend via Compose : <http://192.168.56.1:4201>
+- API Symfony via Compose : <http://192.168.56.1:8000/api>
+- Connexion depuis le frontend : `POST /api/auth/login` sur la même origine
 - Redis : disponible uniquement dans le réseau Docker
 - MariaDB depuis un client sur l'hôte : `127.0.0.1:3307`
 
@@ -80,4 +82,4 @@ docker compose up --build -d
 docker compose logs -f backend frontend
 ```
 
-Les ports du frontend et de l'API sont publiés sur l'interface VirtualBox `192.168.56.1`, afin qu'une machine virtuelle sur ce réseau (par exemple `192.168.56.10`) puisse y accéder. Cette configuration de développement ne doit pas être exposée à un réseau non fiable.
+Compose publie le frontend et l'API sur l'interface VirtualBox `192.168.56.1`. Cette configuration de développement ne doit pas être exposée à un réseau non fiable.

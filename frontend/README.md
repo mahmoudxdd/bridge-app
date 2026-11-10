@@ -42,9 +42,9 @@ npm install
 cp .env.example .env
 ```
 
-Modifiez `API_URL` dans `.env` si votre API n'est pas accessible sur `http://localhost:8000/api`.
-La configuration est générée au démarrage et au build, puis chargée avant l'application Angular.
-Pour Docker Compose, cette même variable est lue depuis `frontend/.env`.
+`API_URL=/api` envoie les requêtes vers l'origine courante. Configurez votre reverse proxy pour transmettre `/api` à Symfony. La configuration runtime est générée au démarrage et au build, puis chargée avant l'application Angular.
+
+Pour exécuter `ng serve` directement, définissez aussi `API_PROXY_TARGET` dans l'environnement ou dans `.env` sur l'adresse du backend accessible depuis le processus Angular. Docker Compose configure cette cible automatiquement vers le service backend. Dans Kubernetes derrière un ingress/reverse proxy, utilisez `API_URL=/api` et faites router `/api` vers Symfony; le nom d'hôte public n'est pas nécessaire dans le frontend.
 
 4. Lancer l'application en mode développement et ouvrir `http://localhost:4200/`
 ```bash

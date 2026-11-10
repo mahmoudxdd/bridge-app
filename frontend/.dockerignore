@@ -5,6 +5,7 @@ node_modules
 .env
 .env.*
 !.env.example
+proxy.conf.json
 .git
 .gitignore
 npm-debug.log*

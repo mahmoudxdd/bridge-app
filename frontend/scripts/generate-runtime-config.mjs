@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const frontendDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = resolve(frontendDirectory, '.env');
 const outputFile = resolve(frontendDirectory, 'src/assets/runtime-config.json');
+const proxyFile = resolve(frontendDirectory, 'proxy.conf.json');
 
 function parseEnvFile(contents) {
   const variables = {};
@@ -61,6 +62,34 @@ if (apiUrl.startsWith('/')) {
 }
 
 const normalizedApiUrl = apiUrl.replace(/\/+$/, '');
+const proxyTarget = (process.env.API_PROXY_TARGET ?? fileVariables.API_PROXY_TARGET)?.trim();
+
+let proxyConfiguration = {};
+if (proxyTarget) {
+  let parsedProxyTarget;
+  try {
+    parsedProxyTarget = new URL(proxyTarget);
+  } catch {
+    throw new Error('API_PROXY_TARGET must be an absolute HTTP(S) URL.');
+  }
+
+  if (
+    !['http:', 'https:'].includes(parsedProxyTarget.protocol)
+    || parsedProxyTarget.username
+    || parsedProxyTarget.password
+  ) {
+    throw new Error('API_PROXY_TARGET must use HTTP or HTTPS and must not contain credentials.');
+  }
+
+  proxyConfiguration = {
+    '/api': {
+      target: proxyTarget.replace(/\/+$/, ''),
+      changeOrigin: true,
+    },
+  };
+}
+
 await mkdir(dirname(outputFile), { recursive: true });
 await writeFile(outputFile, `${JSON.stringify({ apiUrl: normalizedApiUrl }, null, 2)}\n`);
+await writeFile(proxyFile, `${JSON.stringify(proxyConfiguration, null, 2)}\n`);
 console.log(`Generated runtime API configuration: ${normalizedApiUrl}`);

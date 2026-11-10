@@ -13,6 +13,7 @@ yarn-error.log
 /.env*
 !/.env.example
 /src/assets/runtime-config.json
+/proxy.conf.json
 
 # IDEs and editors
 .idea/
