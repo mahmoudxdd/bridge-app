@@ -1,9 +1,15 @@
+
 pipeline {
     agent any
 
     options {
         timestamps()
         disableConcurrentBuilds()
+    }
+
+    environment {
+        FRONTEND_IMAGE = 'mahmoudxdd/devsecops:frontend'
+        BACKEND_IMAGE  = 'mahmoudxdd/devsecops:backend'
     }
 
     stages {
@@ -17,11 +23,17 @@ pipeline {
         stage('Verify Project') {
             steps {
                 sh '''
-                    echo "Checking repository..."
+                    set -eu
+
+                    echo "Checking repository structure..."
                     ls -la
 
                     test -f backend/composer.json
                     test -f frontend/package.json
+                    test -f frontend/Dockerfile
+                    test -f backend/Dockerfile
+
+                    echo "Project structure verified."
                 '''
             }
         }
@@ -29,13 +41,16 @@ pipeline {
         stage('Docker Check') {
             steps {
                 sh '''
+                    set -eu
+
                     docker version
                     docker compose version
+                    docker info
                 '''
             }
         }
 
-        stage('Security - Secrets') {
+        stage('Security - Secrets (Gitleaks)') {
             steps {
                 sh '''
                     docker run --rm \
@@ -48,7 +63,7 @@ pipeline {
             }
         }
 
-        stage('Security - SAST') {
+        stage('Security - SAST (Semgrep)') {
             steps {
                 sh '''
                     docker run --rm \
@@ -60,15 +75,86 @@ pipeline {
                 '''
             }
         }
+
+        stage('Build Frontend Image') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Building Angular frontend..."
+
+                    docker build \
+                      -t "$FRONTEND_IMAGE" \
+                      -f frontend/Dockerfile \
+                      ./frontend
+
+                    echo "Frontend image built successfully."
+                '''
+            }
+        }
+
+        stage('Build Backend Image') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Building Symfony backend..."
+
+                    docker build \
+                      -t "$BACKEND_IMAGE" \
+                      -f backend/Dockerfile \
+                      ./backend
+
+                    echo "Backend image built successfully."
+                '''
+            }
+        }
+
+        stage('Push Docker Images') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'devsecops-project',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+
+                        echo "Logging into Docker Hub..."
+
+                        echo "$DOCKER_TOKEN" | docker login \
+                          -u "$DOCKER_USER" \
+                          --password-stdin
+
+                        echo "Pushing frontend image..."
+                        docker push "$FRONTEND_IMAGE"
+
+                        echo "Pushing backend image..."
+                        docker push "$BACKEND_IMAGE"
+
+                        docker logout
+
+                        echo "Docker images published successfully."
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
             echo 'Pipeline completed successfully.'
+            echo 'Security checks passed and Docker images published.'
         }
 
         failure {
-            echo 'Pipeline failed. Check security reports.'
+            echo 'Pipeline failed. Check Jenkins console output.'
+        }
+
+        always {
+            echo 'Pipeline execution finished.'
         }
     }
 }
