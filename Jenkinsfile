@@ -126,6 +126,35 @@ pipeline {
             }
         }
 
+stage('Security - Trivy Image Scan') {
+    steps {
+        sh '''
+            set -eu
+
+            echo "Scanning Angular frontend image..."
+
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              aquasec/trivy:latest image \
+              --severity HIGH,CRITICAL \
+              --exit-code 1 \
+              "$FRONTEND_IMAGE"
+
+            echo "Scanning Symfony backend image..."
+
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              aquasec/trivy:latest image \
+              --severity HIGH,CRITICAL \
+              --exit-code 1 \
+              "$BACKEND_IMAGE"
+
+            echo "Trivy security scans completed successfully."
+        '''
+    }
+}
+
+
         stage('Push Docker Images') {
             steps {
                 withCredentials([
