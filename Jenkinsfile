@@ -114,7 +114,7 @@ pipeline {
             steps {
                 withCredentials([
                     usernamePassword(
-                        credentialsId: 'devsecops-project',
+                        credentialsId: '77ce3acd-af6b-4d0c-9d12-bded994559ca',
                         usernameVariable: 'DOCKER_USER',
                         passwordVariable: 'DOCKER_TOKEN'
                     )
