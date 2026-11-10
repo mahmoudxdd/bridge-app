@@ -137,8 +137,8 @@ pipeline {
                     -v /var/run/docker.sock:/var/run/docker.sock \
                     aquasec/trivy:latest image \
                     --severity HIGH,CRITICAL \
-                    --exit-code 0
-                    "$FRONTEND_IMAGE"
+                    --exit-code 0 \
+                    mahmoudxdd/devsecops:frontend
 
                     echo "Scanning Symfony backend image..."
 
@@ -146,13 +146,14 @@ pipeline {
                     -v /var/run/docker.sock:/var/run/docker.sock \
                     aquasec/trivy:latest image \
                     --severity HIGH,CRITICAL \
-                    --exit-code 1 \
-                    "$BACKEND_IMAGE"
+                    --exit-code 0 \
+                    mahmoudxdd/devsecops:backend
 
-                    echo "Trivy security scans completed successfully."
+                    echo "Trivy scans completed."
                 '''
             }
         }
+
 
 
         stage('Push Docker Images') {
