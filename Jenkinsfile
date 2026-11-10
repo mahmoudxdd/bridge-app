@@ -76,6 +76,27 @@ pipeline {
             }
         }
 
+        stage('Security - SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube') {
+                        withEnv(["SCANNER_HOME=${scannerHome}"]) {
+                            sh '''
+                                "$SCANNER_HOME/bin/sonar-scanner" \
+                                  -Dsonar.projectKey=bridge-app \
+                                  -Dsonar.projectName=BridgeApp \
+                                  -Dsonar.sources=frontend/src,backend/src \
+                                  -Dsonar.sourceEncoding=UTF-8 \
+                                  '-Dsonar.exclusions=**/node_modules/**,**/vendor/**,**/dist/**,**/var/**'
+                            '''
+                        }
+                    }
+                }
+            }
+        }
+
         stage('Build Frontend Image') {
             steps {
                 sh '''
