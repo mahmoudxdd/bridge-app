@@ -54,11 +54,12 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
-                      -v "$WORKSPACE:/repo:ro" \
-                      ghcr.io/gitleaks/gitleaks:latest \
-                      git /repo \
-                      --redact \
-                      --exit-code 1
+                    -v "$WORKSPACE:/repo:ro" \
+                    -w /repo \
+                    ghcr.io/gitleaks/gitleaks:latest \
+                    git . \
+                    --redact \
+                    --exit-code 1
                 '''
             }
         }
@@ -66,13 +67,16 @@ pipeline {
         stage('Security - SAST (Semgrep)') {
             steps {
                 sh '''
-                    docker run --rm \
-                      -v "$WORKSPACE:/src:ro" \
-                      semgrep/semgrep:latest \
-                      semgrep scan \
-                      --config p/owasp-top-ten \
-                      --error /src
-                '''
+                docker run --rm \
+                -v "$WORKSPACE:/src:ro" \
+                -w /src \
+                semgrep/semgrep:latest \
+                semgrep scan \
+                --config p/owasp-top-ten \
+                --no-git-ignore \
+                --error \
+                frontend/src backend/src
+            '''
             }
         }
 
