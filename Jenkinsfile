@@ -84,6 +84,13 @@ pipeline {
                 }
             }
         }
+        stage('Security - SonarQube Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
 
         stage('Build Frontend Image') {
             steps {
