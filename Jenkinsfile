@@ -154,6 +154,26 @@ pipeline {
             }
         }
 
+        stage('Security - Kubernetes Config Scan') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Scanning Kubernetes manifests..."
+
+                    docker run --rm \
+                        -v /home/vagrant/devsecops/kubernetes:/workspace:ro \
+                        aquasec/trivy:latest \
+                        config /workspace \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 1
+
+                    echo "Kubernetes manifests security scan completed."
+                '''
+            }
+        }
+
+
 
         stage('OWASP ZAP Scan') {
             steps {
