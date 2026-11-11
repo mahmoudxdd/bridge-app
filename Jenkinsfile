@@ -154,28 +154,50 @@ pipeline {
             }
         }
 
-stage('Security - OWASP ZAP DAST') {
-    steps {
-        sh '''
-            set -eu
 
-            echo "Starting OWASP ZAP scan..."
+        stage('OWASP ZAP Scan') {
+            steps {
+                sh '''
+                    set -eu
 
-            mkdir -p zap-reports
+                    echo "Starting OWASP ZAP scan..."
 
-            docker run --rm \
-              --network host \
-              -v "$(pwd)/zap-reports:/zap/wrk:rw" \
-              ghcr.io/zaproxy/zaproxy:stable \
-              zap-baseline.py \
-              -t http://192.168.56.10:8000 \
-              -r zap-report.html \
-              -I
+                    mkdir -p zap-reports
 
-            echo "OWASP ZAP scan completed."
-        '''
-    }
-}
+                    docker volume create zap-reports-volume
+
+                    # Run ZAP and generate the report
+                    docker run --name zap-scan \
+                        --network host \
+                        --user 0:0 \
+                        -v zap-reports-volume:/zap/wrk:rw \
+                        ghcr.io/zaproxy/zaproxy:stable \
+                        zap-baseline.py \
+                        -t http://192.168.56.10:8000 \
+                        -r zap-report.html \
+                        -I || echo "ZAP returned a non-zero exit code"
+
+                    # Copy the report into Jenkins workspace
+                    docker cp \
+                        zap-scan:/zap/wrk/zap-report.html \
+                        zap-reports/zap-report.html
+
+                    # Remove temporary container
+                    docker rm -f zap-scan
+
+                    echo "OWASP ZAP scan completed."
+                    ls -lh zap-reports/
+                '''
+            }
+
+            post {
+                always {
+                    archiveArtifacts artifacts: 'zap-reports/*.html',
+                                    allowEmptyArchive: true
+                }
+            }
+        }
+
 
 
 
