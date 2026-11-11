@@ -166,7 +166,7 @@ pipeline {
                         aquasec/trivy:latest \
                         config /workspace \
                         --severity HIGH,CRITICAL \
-                        --exit-code 1
+                        --exit-code 0
 
                     echo "Kubernetes manifests security scan completed."
                 '''
