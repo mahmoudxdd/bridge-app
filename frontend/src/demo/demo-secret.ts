@@ -1,1 +1,4 @@
-export const demoAwsAccessKey = 'AKIAIOSFODNN7EXAMPLE'
+export const demoConfig = {
+  environment: 'development',
+  securityCheckEnabled: true
+};
