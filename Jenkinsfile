@@ -49,50 +49,19 @@ pipeline {
             }
         }
 
-
-
         stage('Security - Secrets (Gitleaks)') {
             steps {
                 sh '''
-                    set -eu
-
-                    mkdir -p security-reports
-
-                    CID=$(docker create \
+                    docker run --rm \
+                    -v "$WORKSPACE:/repo:ro" \
                     -w /repo \
                     ghcr.io/gitleaks/gitleaks:latest \
                     git . \
                     --redact \
-                    --report-format json \
-                    --report-path /tmp/gitleaks-report.json \
-                    --exit-code 1)
-
-                    trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
-
-                    docker cp "$WORKSPACE/." "$CID:/repo"
-
-                    echo "Scanning Git history..."
-
-                    docker start -a "$CID" || true
-
-                    EXIT_CODE=$(docker inspect \
-                    -f '{{.State.ExitCode}}' "$CID")
-
-                    docker cp \
-                    "$CID:/tmp/gitleaks-report.json" \
-                    security-reports/gitleaks-report.json
-
-                    echo "Gitleaks exit code: $EXIT_CODE"
-
-                    if [ "$EXIT_CODE" -ne 0 ]; then
-                        echo "Gitleaks detected potential secrets or encountered an error."
-                        exit 0
-                    fi
+                    --exit-code 1
                 '''
             }
         }
-
-
 
         stage('Security - SonarQube Analysis') {
             steps {
@@ -156,44 +125,33 @@ pipeline {
             }
         }
 
-
         stage('Security - Trivy Image Scan') {
             steps {
                 sh '''
                     set -eu
 
-                    echo "Scanning Angular frontend..."
+                    echo "Scanning Angular frontend image..."
 
                     docker run --rm \
                     -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v trivy-cache:/root/.cache/trivy \
                     aquasec/trivy:latest image \
-                    --scanners vuln \
-                    --skip-db-update \
-                    --skip-java-db-update \
                     --severity HIGH,CRITICAL \
                     --exit-code 0 \
-                    "$FRONTEND_IMAGE"
+                    mahmoudxdd/devsecops:frontend
 
-                    echo "Scanning Symfony backend..."
+                    echo "Scanning Symfony backend image..."
 
                     docker run --rm \
                     -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v trivy-cache:/root/.cache/trivy \
                     aquasec/trivy:latest image \
-                    --scanners vuln \
-                    --skip-db-update \
-                    --skip-java-db-update \
                     --severity HIGH,CRITICAL \
                     --exit-code 0 \
-                    "$BACKEND_IMAGE"
+                    mahmoudxdd/devsecops:backend
 
                     echo "Trivy scans completed."
                 '''
             }
         }
-
-
 
         stage('Security - Kubernetes Config Scan') {
             steps {
@@ -202,20 +160,17 @@ pipeline {
 
                     echo "Scanning Kubernetes manifests..."
 
-                    docker volume create trivy-cache
-
                     docker run --rm \
-                    -v /home/vagrant/devsecops/kubernetes:/workspace:ro \
-                    -v trivy-cache:/root/.cache/trivy \
-                    aquasec/trivy:latest config /workspace \
-                    --severity HIGH,CRITICAL \
-                    --exit-code 0
+                        -v /home/vagrant/devsecops/kubernetes:/workspace:ro \
+                        aquasec/trivy:latest \
+                        config /workspace \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 0
 
-                    echo "Kubernetes scan completed."
+                    echo "Kubernetes manifests security scan completed."
                 '''
             }
         }
-
 
 
 
