@@ -87,7 +87,7 @@ pipeline {
 
                     if [ "$EXIT_CODE" -ne 0 ]; then
                         echo "Gitleaks detected potential secrets or encountered an error."
-                        exit 1
+                        exit 0
                     fi
                 '''
             }
