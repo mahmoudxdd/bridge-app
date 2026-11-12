@@ -51,51 +51,48 @@ pipeline {
         }
 
 
+
         stage('Security - Secrets (Gitleaks)') {
             steps {
                 sh '''
                     set -eu
 
-                    echo "Checking Git repository..."
+                    mkdir -p security-reports
 
-                    # Vérifier que Jenkins a bien récupéré le dépôt
-                    git rev-parse --is-inside-work-tree
-                    git log -1 --oneline
-
-                    echo "Preparing Gitleaks container..."
-
-                    # Créer le conteneur sans le démarrer
                     CID=$(docker create \
                     -w /repo \
                     ghcr.io/gitleaks/gitleaks:latest \
-                    git . --redact --exit-code 1)
+                    git . \
+                    --redact \
+                    --report-format json \
+                    --report-path /tmp/gitleaks-report.json \
+                    --exit-code 1)
 
-                    # Supprimer automatiquement le conteneur après le scan
                     trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
 
-                    # Copier le workspace Jenkins, y compris .git
                     docker cp "$WORKSPACE/." "$CID:/repo"
 
-                    echo "Starting Gitleaks security scan..."
+                    echo "Scanning Git history..."
 
-                    # Démarrer Gitleaks
-                    docker start -a "$CID"
+                    docker start -a "$CID" || true
 
-                    # Récupérer le vrai code de sortie du scan
                     EXIT_CODE=$(docker inspect \
                     -f '{{.State.ExitCode}}' "$CID")
+
+                    docker cp \
+                    "$CID:/tmp/gitleaks-report.json" \
+                    security-reports/gitleaks-report.json
 
                     echo "Gitleaks exit code: $EXIT_CODE"
 
                     if [ "$EXIT_CODE" -ne 0 ]; then
-                        echo "Gitleaks detected secrets or a scan error."
+                        echo "Gitleaks detected potential secrets or encountered an error."
                         exit 1
                     fi
-
-                    echo "Gitleaks scan completed successfully."
                 '''
             }
         }
+
 
 
         stage('Security - SonarQube Analysis') {
