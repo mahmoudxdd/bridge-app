@@ -1,0 +1,10 @@
+title = "Bridge App Security Rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "demo-api-key"
+description = "Detect fake API keys used for demonstration"
+regex = '''DEMO_SECRET_[A-Za-z0-9]{16,}'''
+keywords = ["DEMO_SECRET_"]
